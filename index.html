@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#c62f22" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Ccwhyao EDA" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<title>Ccwhyao 影片 EDA 探索分析</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --surface:#ffffff; --surface2:#eef1f6;
+    --ink:#182233; --ink2:#54617a; --line:#d9dfe9;
+    --accent:#c62f22; --accent-ink:#ffffff;
+    --blue:#2563eb; --teal:#0e7c86; --amber:#b97d0a;
+    --pos:#1d7a4f; --neg:#b3382e;
+    --shadow:0 1px 3px rgba(16,24,40,.08),0 4px 14px rgba(16,24,40,.05);
+    --radius:12px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#10131a; --surface:#181d29; --surface2:#202636;
+      --ink:#e9edf6; --ink2:#9aa7bd; --line:#2c3448;
+      --accent:#e0574a; --blue:#6ea8ff; --teal:#3ec6d2; --amber:#e0aa3e;
+      --pos:#4cc38a; --neg:#ff8a7a;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang TC","PingFang SC","Microsoft JhengHei","Noto Sans TC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:15px; line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,select,input{font:inherit; min-height:2.25rem}
+  a{color:var(--blue)}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 16px 48px}
+  header.page{padding:26px 0 6px}
+  header.page h1{font-size:clamp(22px,4.5vw,32px);margin:0 0 6px;letter-spacing:.01em}
+  header.page p.sub{margin:0;color:var(--ink2);font-size:14px}
+  header.page p.sub b{color:var(--ink)}
+  nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+  nav.toc a{
+    display:inline-flex;align-items:center;min-height:2.25rem;padding:4px 14px;
+    background:var(--surface);border:1px solid var(--line);border-radius:999px;
+    color:var(--ink);text-decoration:none;font-size:13.5px;box-shadow:var(--shadow);
+  }
+  nav.toc a:hover{border-color:var(--accent);color:var(--accent)}
+  section.card{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px;margin-top:18px;
+  }
+  section.card h2{font-size:19px;margin:0 0 4px}
+  section.card h3{font-size:16px;margin:22px 0 8px}
+  section.card h3:first-of-type{margin-top:14px}
+  .note{color:var(--ink2);font-size:13.5px;margin:4px 0 12px}
+  .note li{margin:3px 0}
+  /* filters */
+  .filters{
+    position:sticky;top:0;z-index:20;background:var(--surface);
+    border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:14px 16px;margin-top:16px;
+  }
+  .filters h2{font-size:15px;margin:0 0 10px}
+  .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 18px}
+  .field label{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:4px;font-weight:600}
+  .field .row{display:flex;align-items:center;gap:8px}
+  .field output{font-variant-numeric:tabular-nums;font-size:13px;min-width:86px;color:var(--ink)}
+  input[type=range]{flex:1;accent-color:var(--accent);min-height:2.25rem}
+  input[type=text],input[type=number],select{
+    width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;
+    background:var(--surface);color:var(--ink);
+  }
+  .fcount{margin-top:10px;font-size:13.5px;color:var(--ink2)}
+  .fcount b{color:var(--accent);font-size:16px}
+  button.btn{
+    display:inline-flex;align-items:center;gap:6px;padding:7px 16px;min-height:2.5rem;
+    border-radius:9px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);
+    cursor:pointer;font-weight:600;font-size:14px;
+  }
+  button.btn.ghost{background:transparent;color:var(--accent)}
+  button.btn:hover{filter:brightness(1.07)}
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
+  .kpi .lab{font-size:12.5px;color:var(--ink2);font-weight:600}
+  .kpi .val{font-size:clamp(20px,3.4vw,27px);font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+  .kpi .hint{font-size:12px;color:var(--ink2)}
+  /* tables */
+  .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+  th,td{padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+  th{background:var(--surface2);font-weight:600;position:sticky;top:0}
+  th:first-child,td:first-child{text-align:left}
+  td.title{white-space:normal;min-width:220px;text-align:left}
+  tbody tr:hover{background:var(--surface2)}
+  .heat td{text-align:center;font-weight:600}
+  .heat th:first-child,.heat td:first-child{text-align:left;font-weight:600}
+  /* charts */
+  .chart{width:100%;height:auto;display:block}
+  .chart .grid{stroke:var(--line);stroke-width:1}
+  .chart .axis{fill:var(--ink2);font-size:11px}
+  .chart .bar{fill:var(--accent)}
+  .chart .bar2{fill:var(--blue)}
+  .chart .dot{fill:var(--blue);opacity:.55}
+  .chart .line1{fill:none;stroke:var(--accent);stroke-width:2}
+  .chart .line2{fill:none;stroke:var(--blue);stroke-width:2}
+  .chart .box{fill:var(--surface2);stroke:var(--blue);stroke-width:1.5}
+  .chart .median{stroke:var(--accent);stroke-width:2}
+  .chart .outlier{fill:var(--accent)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:6px 0}
+  .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--accent)}
+  .legend span.b::before{background:var(--blue)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
+  .seg button{
+    border:0;background:var(--surface);color:var(--ink);padding:6px 14px;cursor:pointer;min-height:2.5rem;font-size:13.5px;
+  }
+  .seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+  .cols2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:820px){.cols2{grid-template-columns:1fr}}
+  .rank-badge{display:inline-block;min-width:26px;text-align:center;font-weight:700;color:var(--accent)}
+  footer.page{margin-top:26px;color:var(--ink2);font-size:13px;text-align:center}
+  .insight{background:var(--surface2);border-radius:10px;padding:12px 16px;margin-top:12px}
+  .insight p{margin:4px 0;font-size:14px}
+  @media print{.filters,nav.toc{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="page">
+  <h1>西西歪 Ccwhyao — 影片 EDA 探索式數據分析</h1>
+  <p class="sub">YouTube 頻道 <b>@ccwhyao</b>「影片」分頁的 <b>575 支公開長影片</b>（不含 Shorts 與直播）・發布期間 <b>2012-01-13 至 2026-12-03</b>・資料擷取於 <b>2026-12-10</b>（台北時間）。下方所有統計與圖表皆由這份資料即時計算，套用篩選後會同步更新。</p>
+</header>
+
+<nav class="toc">
+  <a href="#s-stats">描述統計</a>
+  <a href="#s-dist">分佈與離群值</a>
+  <a href="#s-corr">關聯分析</a>
+  <a href="#s-trend">時間趨勢</a>
+  <a href="#s-rank">排行榜</a>
+  <a href="#s-detail">影片明細</a>
+</nav>
+
+<div class="filters" id="filters">
+  <h2>篩選條件</h2>
+  <div class="fgrid">
+    <div class="field">
+      <label for="yrFrom">年份起</label>
+      <select id="yrFrom"></select>
+    </div>
+    <div class="field">
+      <label for="yrTo">年份迄</label>
+      <select id="yrTo"></select>
+    </div>
+    <div class="field">
+      <label>時長範圍（秒）</label>
+      <div class="row"><input type="range" id="durMin" step="10"><output id="durMinOut"></output></div>
+      <div class="row"><input type="range" id="durMax" step="10"><output id="durMaxOut"></output></div>
+    </div>
+    <div class="field">
+      <label for="minViews">最低觀看數</label>
+      <input type="number" id="minViews" min="0" step="10000" value="0">
+    </div>
+    <div class="field">
+      <label for="kw">標題關鍵字</label>
+      <input type="text" id="kw" placeholder="例如：印度、畢業、馬來西亞…">
+    </div>
+    <div class="field">
+      <label for="topN">排行榜顯示筆數</label>
+      <select id="topN">
+        <option value="10">10</option>
+        <option value="20" selected>20</option>
+        <option value="30">30</option>
+        <option value="50">50</option>
+      </select>
+    </div>
+  </div>
+  <div class="fcount">目前符合條件：<b id="fCount">—</b> 支影片 <button class="btn ghost" id="resetBtn" type="button" style="margin-left:10px">重設篩選</button></div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="lab">影片數</div><div class="val" id="kCount">—</div><div class="hint">符合目前篩選</div></div>
+  <div class="kpi"><div class="lab">總觀看</div><div class="val" id="kViews">—</div><div class="hint">全部符合影片合計</div></div>
+  <div class="kpi"><div class="lab">觀看中位數</div><div class="val" id="kMedViews">—</div><div class="hint">一半影片低於此數</div></div>
+  <div class="kpi"><div class="lab">時長中位數</div><div class="val" id="kMedDur">—</div><div class="hint">秒</div></div>
+  <div class="kpi"><div class="lab">互動率中位數</div><div class="val" id="kMedEng">—</div><div class="hint">(讚＋留言) ÷ 觀看</div></div>
+</div>
+
+<section class="card" id="s-stats">
+  <h2>一、描述統計與缺失值</h2>
+  <p class="note">數值欄位的筆數、平均數、標準差、最小值、四分位數與最大值。觀看、讚、留言都高度右偏：平均數遠大於中位數，少數爆款影片把平均拉高，因此解讀時以中位數為主。</p>
+  <div class="tscroll"><table id="descTable"></table></div>
+  <div class="insight" id="descInsight"></div>
+  <h3>缺失值</h3>
+  <div class="tscroll"><table id="missTable"></table></div>
+  <ul class="note">
+    <li><b>publish_date</b> 缺 1 筆：年齡限制影片 AlwGLdVsnBY，無法開啟個別頁面抓取；其標題、時長 704 秒與觀看數 81,000 取自頻道列表（觀看數為列表顯示的約數）。</li>
+    <li><b>likes</b> 缺 1 筆：同一支 AlwGLdVsnBY。<b>comments</b> 缺 2 筆：AlwGLdVsnBY 與 D4TaWyPT30o。</li>
+    <li>其餘欄位無缺失，全表共缺 4 格。缺失值在計算時自動排除（互動率計算時缺失的讚／留言以 0 計，與原始分析一致）。</li>
+  </ul>
+  <h3>年度彙總</h3>
+  <div class="tscroll"><table id="yearTable"></table></div>
+</section>
+
+<section class="card" id="s-dist">
+  <h2>二、分佈與離群值</h2>
+  <p class="note">選擇欄位查看直方圖與箱形圖。箱形圖的鬚外圓點為 IQR 法定義的離群值（低於 Q1−1.5×IQR 或高於 Q3+1.5×IQR）。</p>
+  <div class="field" style="max-width:280px">
+    <label for="distField">分析欄位</label>
+    <select id="distField">
+      <option value="views">觀看數 views</option>
+      <option value="likes">讚數 likes</option>
+      <option value="comments">留言數 comments</option>
+      <option value="dur">時長 duration_sec（秒）</option>
+      <option value="vpm">每分鐘觀看 views_per_min</option>
+      <option value="eng">互動率 engagement</option>
+    </select>
+  </div>
+  <div id="histChart"></div>
+  <div id="boxChart"></div>
+  <p class="note" id="outlierNote"></p>
+  <h3>觀看數最高（離群值候選）</h3>
+  <div class="tscroll"><table id="topViewsTable"></table></div>
+</section>
+
+<section class="card" id="s-corr">
+  <h2>三、關聯分析</h2>
+  <p class="note">Pearson 相關係數矩陣（−1 至 1）。紅色為正相關、藍色為負相關，顏色越深相關越強。衍生指標：每分鐘觀看＝觀看÷時長（分鐘）；互動率＝(讚＋留言)÷觀看；讚率＝讚÷觀看；留言率＝留言÷觀看。</p>
+  <div class="tscroll"><table class="heat" id="corrTable"></table></div>
+  <div class="insight" id="corrInsight"></div>
+  <div class="cols2">
+    <div>
+      <h3>時長 vs 觀看</h3>
+      <div id="scatter1"></div>
+    </div>
+    <div>
+      <h3>每分鐘觀看 vs 互動率</h3>
+      <div id="scatter2"></div>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="s-trend">
+  <h2>四、時間趨勢</h2>
+  <h3>每年發片數</h3>
+  <div id="yearBar"></div>
+  <h3>每年總觀看 / 總讚數</h3>
+  <div class="legend"><span>總觀看</span><span class="b">總讚數</span></div>
+  <div id="yearLine"></div>
+  <h3>每月總觀看</h3>
+  <div id="monthLine"></div>
+  <p class="note">2015、2016 年沒有公開長影片（該兩年不在資料中）。缺發布日期的 1 支影片不計入時間趨勢。</p>
+</section>
+
+<section class="card" id="s-rank">
+  <h2>五、排行榜</h2>
+  <p class="note">「每分鐘觀看」反映單位時間的觀看產出，短片較容易衝高；「互動率」反映觀眾看完後按讚、留言的比例。筆數由上方篩選列的「排行榜顯示筆數」控制。</p>
+  <div class="seg" role="group" aria-label="排行榜切換">
+    <button type="button" data-rank="vpm" class="on">每分鐘觀看</button>
+    <button type="button" data-rank="eng">互動率</button>
+    <button type="button" data-rank="v">總觀看</button>
+  </div>
+  <div class="tscroll" style="margin-top:12px"><table id="rankTable"></table></div>
+</section>
+
+<section class="card" id="s-detail">
+  <h2>六、影片明細</h2>
+  <p class="note">依發布日期由新到舊排序（缺日期者置末）。點欄位標題可改排序；點標題可開啟 YouTube 原始影片。</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+    <button class="btn" id="dlFiltered" type="button">下載篩選後 CSV</button>
+    <button class="btn ghost" id="dlAll" type="button">下載全部 575 支 CSV</button>
+  </div>
+  <div class="tscroll" style="max-height:560px;overflow-y:auto"><table id="detailTable"></table></div>
+</section>
+
+<footer class="page">
+  來源：YouTube 頻道 @ccwhyao「影片」分頁，共 575 支公開長影片；本頁為探索式數據分析（EDA），所有數值為 2026-12-10 擷取當下的公開數據，觀看／讚／留言會隨時間變動。
+</footer>
+
+</div>
+<script>var RAW = [{"id":"4sqxfs_19i8","t":"我看到馬來人吃豬肉，要去哪裡報警？","d":"2026-12-03","dur":2006,"v":228354,"l":1344,"c":414,"u":"https://www.youtube.com/watch?v=4sqxfs_19i8"},{"id":"6K8VIOJuMto","t":"毕业一定要告白？這10件事不做後悔一輩子（畢業前趕快看）","d":"2026-11-26","dur":1948,"v":181991,"l":1149,"c":55,"u":"https://www.youtube.com/watch?v=6K8VIOJuMto"},{"id":"U3fr7aLTMto","t":"被警察捉，被叫猴子，當混血兒超丟臉","d":"2026-11-23","dur":2112,"v":243234,"l":2191,"c":164,"u":"https://www.youtube.com/watch?v=U3fr7aLTMto"},{"id":"UV0hiPi7qMo","t":"不生孩子不配當女人，你認同嗎？【女說了算】","d":"2026-11-19","dur":1720,"v":116872,"l":751,"c":121,"u":"https://www.youtube.com/watch?v=UV0hiPi7qMo"},{"id":"DM3_SUrAka4","t":"馬來西亞為什麼有種族歧視，網紅告訴你真相（隨時下架）","d":"2026-11-16","dur":1426,"v":142834,"l":1368,"c":182,"u":"https://www.youtube.com/watch?v=DM3_SUrAka4"},{"id":"aoTh4PTczAc","t":"中學生畢業前一定要做的10件事（不看後悔一輩子）【同學上課liao】","d":"2026-11-12","dur":1541,"v":192928,"l":1264,"c":62,"u":"https://www.youtube.com/watch?v=aoTh4PTczAc"},{"id":"9UpRWsAkpDE","t":"華人不尊重印度人❌印度人真心話","d":"2026-11-05","dur":1643,"v":554304,"l":3968,"c":257,"u":"https://www.youtube.com/watch?v=9UpRWsAkpDE"},{"id":"CbyORb3wgeI","t":"每個人一生必看的性教育影片🔞3個知識顛覆你的認知💥","d":"2026-11-02","dur":2464,"v":180074,"l":1723,"c":143,"u":"https://www.youtube.com/watch?v=CbyORb3wgeI"},{"id":"ATG6D4xzdRk","t":"中學生愛上老師🈲師生戀錯了嗎？（答案顛覆你三觀）","d":"2026-10-29","dur":1784,"v":204523,"l":1418,"c":90,"u":"https://www.youtube.com/watch?v=ATG6D4xzdRk"},{"id":"Cw2_PGqSEIs","t":"我們是🇲🇾人，不要叫我們黑鬼❌","d":"2026-10-27","dur":1689,"v":173367,"l":1547,"c":93,"u":"https://www.youtube.com/watch?v=Cw2_PGqSEIs"},{"id":"swhsxn6Y8aY","t":"姐姐30年性經驗分享，Try過三大種族，馬來人最Sedap🔞","d":"2026-10-22","dur":1387,"v":223081,"l":1684,"c":83,"u":"https://www.youtube.com/watch?v=swhsxn6Y8aY"},{"id":"kc4yvekoA_k","t":"我不想67了！我想成為90年代中學生！不同年代學生大對決！【同學上課liao】","d":"2026-10-19","dur":2112,"v":474673,"l":2635,"c":555,"u":"https://www.youtube.com/watch?v=kc4yvekoA_k"},{"id":"5pAeUf9QB3U","t":"下一个梁静茹就在这里！🇲🇾史上最多爭議音樂獎🎵 ft. @musicboleh","d":"2026-10-12","dur":1848,"v":109306,"l":802,"c":53,"u":"https://www.youtube.com/watch?v=5pAeUf9QB3U"},{"id":"AKyCXuO1cuI","t":"18年前我沒得選，只能變成馬來人","d":"2026-10-08","dur":2131,"v":894753,"l":5078,"c":830,"u":"https://www.youtube.com/watch?v=AKyCXuO1cuI"},{"id":"Wda3CbV4p-4","t":"你交不到高富帥男朋友，只差這一招！【女說了算】","d":"2026-10-05","dur":1449,"v":154077,"l":1066,"c":74,"u":"https://www.youtube.com/watch?v=Wda3CbV4p-4"},{"id":"hZEo4dB2WuQ","t":"文科都是笨蛋！文科理科誰更好？【同學上課liao】","d":"2026-10-01","dur":1819,"v":212171,"l":1643,"c":141,"u":"https://www.youtube.com/watch?v=hZEo4dB2WuQ"},{"id":"hbdMERutsrk","t":"馬來人：馬來西亞不能沒有華人","d":"2026-09-21","dur":1340,"v":351334,"l":4206,"c":377,"u":"https://www.youtube.com/watch?v=hbdMERutsrk"},{"id":"0d0KrhTaOyk","t":"獨中生馬來文0分！遊戲輸光光因為這一點⋯【同學上課liao】","d":"2026-09-17","dur":1105,"v":214413,"l":1693,"c":69,"u":"https://www.youtube.com/watch?v=0d0KrhTaOyk"},{"id":"A2dxEnAU_DI","t":"99%馬來西亞人都不懂的吃法！🇲🇾MAMAK檔大揭秘㊙️","d":"2026-09-14","dur":1815,"v":304846,"l":1878,"c":204,"u":"https://www.youtube.com/watch?v=A2dxEnAU_DI"},{"id":"qYuAAA2Mr7Q","t":"華人被馬來人示威包圍，被罵“Cina Babi🐷”，結局不敢相信⋯","d":"2026-09-10","dur":2101,"v":187321,"l":1629,"c":172,"u":"https://www.youtube.com/watch?v=qYuAAA2Mr7Q"},{"id":"XlfElHCxR6s","t":"0%馬來西亞人知道㊙️三大種族的秘密！","d":"2026-09-07","dur":1644,"v":290684,"l":1889,"c":156,"u":"https://www.youtube.com/watch?v=XlfElHCxR6s"},{"id":"3r0Jtuv6e-8","t":"中學生挑戰馬來西亞知識！這個學校居然什麼都不懂？【同學上課Liao】","d":"2026-09-03","dur":2395,"v":438197,"l":2720,"c":212,"u":"https://www.youtube.com/watch?v=3r0Jtuv6e-8"},{"id":"RkCyuCi-Klg","t":"馬來人對豬肉Nasi Lemak的評價是⋯㊙️全馬公認最好吃Nasi Lemak？","d":"2026-08-31","dur":1979,"v":370013,"l":2136,"c":198,"u":"https://www.youtube.com/watch?v=RkCyuCi-Klg"},{"id":"MRMJAvRq7LM","t":"🇲🇾三大種族公開歧視，馬來人被傷到拍不下去！XX種族玩不起？","d":"2026-08-27","dur":2052,"v":779631,"l":5725,"c":1400,"u":"https://www.youtube.com/watch?v=MRMJAvRq7LM"},{"id":"wRdmcD8eZt8","t":"🇲🇾警察最血腥最黑暗的故事，你敢去電影院看嗎？","d":"2026-08-24","dur":1791,"v":102906,"l":1261,"c":177,"u":"https://www.youtube.com/watch?v=wRdmcD8eZt8"},{"id":"zrUQoHhelcY","t":"2026🇲🇾中學生學霸大對決（成績爛的看不懂）【同學上課liao】","d":"2026-08-20","dur":1979,"v":223053,"l":2385,"c":121,"u":"https://www.youtube.com/watch?v=zrUQoHhelcY"},{"id":"HQgM8Lm5w8U","t":"華人女生很缺愛！三大種族女生青春期秘密你無法想像！【女說了算】","d":"2026-08-17","dur":2312,"v":264131,"l":2468,"c":274,"u":"https://www.youtube.com/watch?v=HQgM8Lm5w8U"},{"id":"RgUWHDum1lE","t":"月經很丟臉，會有這件事！三大種族羞恥大公開！【女說了算】","d":"2026-08-10","dur":2437,"v":215795,"l":2457,"c":127,"u":"https://www.youtube.com/watch?v=RgUWHDum1lE"},{"id":"BCJdwlkQFAs","t":"巡查員也逃課，原來可以這樣做壞事！【同學上課liao】","d":"2026-08-06","dur":1523,"v":178421,"l":1786,"c":146,"u":"https://www.youtube.com/watch?v=BCJdwlkQFAs"},{"id":"I-qDlkfxAtA","t":"各大種族帶鬼來PK！拍攝現場發現來賓身上有鬼⋯（膽小勿點）","d":"2026-08-03","dur":1767,"v":318621,"l":3081,"c":225,"u":"https://www.youtube.com/watch?v=I-qDlkfxAtA"},{"id":"qNL9FzBN7yU","t":"即便會被網暴，也要拍種族話題㊙️全馬最種族歧視的網紅大集合 ft.Raisin Entertainment","d":"2026-07-27","dur":1683,"v":128999,"l":1950,"c":116,"u":"https://www.youtube.com/watch?v=qNL9FzBN7yU"},{"id":"MUmgEinX6g8","t":"男校好像少林寺，學生們都很飢渴！？","d":"2026-07-23","dur":1231,"v":164456,"l":1907,"c":172,"u":"https://www.youtube.com/watch?v=MUmgEinX6g8"},{"id":"Zbb2pX-EMMY","t":"即便馬來人看不起，我們也要學华文","d":"2026-07-20","dur":1653,"v":387387,"l":5430,"c":801,"u":"https://www.youtube.com/watch?v=Zbb2pX-EMMY"},{"id":"ujSkkVQO2tg","t":"馬來人：親屍體對我們很重要！哪個種族葬禮最恐怖！💀","d":"2026-07-16","dur":1966,"v":131515,"l":1556,"c":80,"u":"https://www.youtube.com/watch?v=ujSkkVQO2tg"},{"id":"J1IRV2yRSJc","t":"出事了！玩出火！狼人殺玩到現場大爆哭！場面太混亂！ft. Nyokki Erika Dayana EE Rose 西西歪 ZaZa Kamilia CaCa","d":"2026-07-13","dur":2129,"v":78033,"l":979,"c":91,"u":"https://www.youtube.com/watch?v=J1IRV2yRSJc"},{"id":"oyBcDIK2i_0","t":"男生是超稀有動物，這裡的中學生從來沒見過男生！【同學上課liao】","d":"2026-07-09","dur":1914,"v":196596,"l":2229,"c":110,"u":"https://www.youtube.com/watch?v=oyBcDIK2i_0"},{"id":"kKBluxpslq4","t":"“你的祖宗殺了我們！” 日本人從小被老師同學羞辱","d":"2026-07-02","dur":1368,"v":90352,"l":1848,"c":976,"u":"https://www.youtube.com/watch?v=kKBluxpslq4"},{"id":"5vpruHv3aW0","t":"阿Henn：我不想扮女人，但⋯ ft.阿Henn Jaspers Elaine","d":"2026-06-29","dur":2395,"v":147164,"l":1938,"c":70,"u":"https://www.youtube.com/watch?v=5vpruHv3aW0"},{"id":"DefgpgpA8Es","t":"我比獨中厲害，比SMK有錢，我是SMJK我自豪！【同學上課liao】","d":"2026-06-25","dur":1669,"v":155877,"l":1949,"c":292,"u":"https://www.youtube.com/watch?v=DefgpgpA8Es"},{"id":"FLeWwmiyVLE","t":"🇲🇾巨星走投無路，負債百萬賣房子就為了拍電影！ft.阿牛","d":"2026-06-18","dur":2601,"v":444432,"l":5722,"c":487,"u":"https://www.youtube.com/watch?v=FLeWwmiyVLE"},{"id":"W6AVVnE4O0Y","t":"為了拿回我的宗教，我把宗教當局告上法庭！","d":"2026-06-15","dur":1740,"v":377797,"l":7959,"c":954,"u":"https://www.youtube.com/watch?v=W6AVVnE4O0Y"},{"id":"I3G06XVKCaM","t":"犧牲校園青春為了當大明星，你願意嗎？【同學上課liao】","d":"2026-06-11","dur":1704,"v":137034,"l":1689,"c":91,"u":"https://www.youtube.com/watch?v=I3G06XVKCaM"},{"id":"eNkUBOX6Rlk","t":"華人陷害馬來人，最強預言家被平民害死【🇲🇾第一種族狼人殺】ft. 小玉 豆豆老師 JiaJia Liying ZaZa Fatin 爽姨 Aiying 西西歪","d":"2026-06-08","dur":1647,"v":84869,"l":1137,"c":98,"u":"https://www.youtube.com/watch?v=eNkUBOX6Rlk"},{"id":"U1ZEiI7VXgU","t":"中學生都去當網紅，因為這一點【同學上課liao】","d":"2026-06-05","dur":1964,"v":382773,"l":4245,"c":182,"u":"https://www.youtube.com/watch?v=U1ZEiI7VXgU"},{"id":"OscoJmTeeow","t":"Grab司機：天天目睹乘客偷情和舌吻，我已經習慣⋯","d":"2026-06-01","dur":1708,"v":116144,"l":1692,"c":88,"u":"https://www.youtube.com/watch?v=OscoJmTeeow"},{"id":"smwD1XZ9t_8","t":"運動員都是渣男渣女？我們真的太冤枉！【同學上課liao】","d":"2026-05-28","dur":1958,"v":195396,"l":2476,"c":89,"u":"https://www.youtube.com/watch?v=smwD1XZ9t_8"},{"id":"X7_BIHwjESI","t":"🇲🇾各族老師大對決！馬來老師最愛打人？","d":"2026-05-21","dur":2076,"v":143170,"l":1948,"c":141,"u":"https://www.youtube.com/watch?v=X7_BIHwjESI"},{"id":"YXBXG1OejOE","t":"全場人罵我“黑鬼”，難道我不配當大馬人！？","d":"2026-05-18","dur":1991,"v":89004,"l":1938,"c":131,"u":"https://www.youtube.com/watch?v=YXBXG1OejOE"},{"id":"dFhOgAyGUzA","t":"2026🇲🇾中學生校花校草TOP5！誰是你心目中的第一名！【同學上課liao】","d":"2026-05-14","dur":2188,"v":454160,"l":4314,"c":460,"u":"https://www.youtube.com/watch?v=dFhOgAyGUzA"},{"id":"YCVAPvUqW68","t":"五一三是華人的錯？馬來人知道真相後太可怕！","d":"2026-05-11","dur":1938,"v":506199,"l":9800,"c":973,"u":"https://www.youtube.com/watch?v=YCVAPvUqW68"},{"id":"pWQxbt78yP4","t":"親身經歷人間地獄，20年不願回吉隆坡","d":"2026-05-07","dur":2137,"v":155971,"l":2913,"c":352,"u":"https://www.youtube.com/watch?v=pWQxbt78yP4"},{"id":"ulDfwnWkIc8","t":"跨種族戀愛沒結果？🇲🇾歌手講出當年真心話 ft. Fuying","d":"2026-05-04","dur":1994,"v":69627,"l":1001,"c":67,"u":"https://www.youtube.com/watch?v=ulDfwnWkIc8"},{"id":"sEQxnArI4F0","t":"全馬來西亞都受不了，跪求中學生別再67了","d":"2026-04-30","dur":1720,"v":378778,"l":4337,"c":359,"u":"https://www.youtube.com/watch?v=sEQxnArI4F0"},{"id":"mF-dzpFnLaA","t":"🇲🇾最被歧視的種族！不要叫我Apunene！","d":"2026-04-23","dur":2047,"v":599188,"l":7949,"c":801,"u":"https://www.youtube.com/watch?v=mF-dzpFnLaA"},{"id":"TlmLJWLMKh4","t":"平胸姐妹心裡話：朋友不疼老公不愛......","d":"2026-04-20","dur":1624,"v":118027,"l":1460,"c":117,"u":"https://www.youtube.com/watch?v=TlmLJWLMKh4"},{"id":"oEWsWMCJV6g","t":"中學生談戀愛太大膽！上課居然這樣做？【同學上課Liao】","d":"2026-04-16","dur":2134,"v":412521,"l":8121,"c":373,"u":"https://www.youtube.com/watch?v=oEWsWMCJV6g"},{"id":"XfKVOSPkUHg","t":"童年回憶長大了！馬來西亞再也沒有童星了！？ ft.王雪晶 小胖 符涵芊","d":"2026-04-13","dur":1930,"v":159027,"l":2334,"c":147,"u":"https://www.youtube.com/watch?v=XfKVOSPkUHg"},{"id":"OntYcoCM2bU","t":"網紅合作態度嚇死人！藝人忍不住大爆料 ft.Rickman Orange 小玉","d":"2026-04-09","dur":1921,"v":62036,"l":1301,"c":92,"u":"https://www.youtube.com/watch?v=OntYcoCM2bU"},{"id":"9FK9Yq7W94o","t":"被騙30年！？我不是印度人！","d":"2026-04-06","dur":1903,"v":149318,"l":2695,"c":213,"u":"https://www.youtube.com/watch?v=9FK9Yq7W94o"},{"id":"fgwv315BRoQ","t":"大馬首創中學生節目，全馬中學生大亂鬥，上課千萬不要看！【同學上課Liao】","d":"2026-04-02","dur":2244,"v":668275,"l":10316,"c":948,"u":"https://www.youtube.com/watch?v=fgwv315BRoQ"},{"id":"NqdWprt8ydw","t":"18歲經歷槍殺，一輩子的惡夢","d":"2026-03-30","dur":1839,"v":173667,"l":3694,"c":516,"u":"https://www.youtube.com/watch?v=NqdWprt8ydw"},{"id":"vsoeHYc-sQw","t":"印度人不能信，馬來人被冤枉，華人贏到最後 【全馬第一種族狼人殺】","d":"2026-03-26","dur":1741,"v":181256,"l":2286,"c":163,"u":"https://www.youtube.com/watch?v=vsoeHYc-sQw"},{"id":"GPX4h3qwbms","t":"這裡的人，從小注定要去吉隆坡  ft.@Bell_0202","d":"2026-03-23","dur":1379,"v":101258,"l":1522,"c":179,"u":"https://www.youtube.com/watch?v=GPX4h3qwbms"},{"id":"-I9RyoqZ-PI","t":"8歲被摸胸，一輩子走不出的陰影","d":"2026-03-18","dur":1144,"v":110107,"l":1488,"c":107,"u":"https://www.youtube.com/watch?v=-I9RyoqZ-PI"},{"id":"OjSL_aKTFa8","t":"大馬開齋節太奇怪，和全世界不一樣！","d":"2026-03-16","dur":1825,"v":285412,"l":3611,"c":296,"u":"https://www.youtube.com/watch?v=OjSL_aKTFa8"},{"id":"G3okpcBMA4o","t":"熱戀期撞上PUASA会不会偷偷来？！","d":"2026-03-12","dur":1616,"v":237064,"l":2530,"c":174,"u":"https://www.youtube.com/watch?v=G3okpcBMA4o"},{"id":"7aBEbd1Lxp0","t":"沙漠會淹水，每天遊艇派對，華人在迪拜的生活你想像不到！！！","d":"2026-03-09","dur":1578,"v":117169,"l":1700,"c":97,"u":"https://www.youtube.com/watch?v=7aBEbd1Lxp0"},{"id":"5phjP1RO6Js","t":"軍隊機密大公開，嚇死大馬人（絕對不下架）","d":"2026-03-05","dur":1147,"v":136389,"l":2828,"c":179,"u":"https://www.youtube.com/watch?v=5phjP1RO6Js"},{"id":"EMvYVsyoDAM","t":"男生這個行為，全世界女生都討厭！","d":"2026-03-02","dur":1677,"v":268477,"l":3054,"c":169,"u":"https://www.youtube.com/watch?v=EMvYVsyoDAM"},{"id":"Fw1srVIJJTU","t":"馬來人印度人比華人更懂新年，華人集體大崩潰！","d":"2026-02-19","dur":1673,"v":154414,"l":1852,"c":84,"u":"https://www.youtube.com/watch?v=Fw1srVIJJTU"},{"id":"tgvumvdttmM","t":"最瘋狂最有馬來西亞味道的撈生，榴蓮也可以撈生？","d":"2026-02-16","dur":961,"v":89535,"l":2122,"c":78,"u":"https://www.youtube.com/watch?v=tgvumvdttmM"},{"id":"aSMwyusa0rc","t":"馬來人印度人也舞獅，這樣還算正宗嗎？","d":"2026-02-12","dur":1636,"v":145393,"l":2612,"c":182,"u":"https://www.youtube.com/watch?v=aSMwyusa0rc"},{"id":"ClLqNMIE358","t":"新年歌400首？背後原因大解密㊙Tomato：這首最難聽！ft.@CrystalOng_1  @SteadyGang  @YaGoodChannel","d":"2026-02-09","dur":1924,"v":450335,"l":4645,"c":390,"u":"https://www.youtube.com/watch?v=ClLqNMIE358"},{"id":"dSpM9Ea2G7c","t":"華人不洗澡，其實有原因","d":"2026-02-06","dur":1240,"v":112633,"l":1422,"c":231,"u":"https://www.youtube.com/watch?v=dSpM9Ea2G7c"},{"id":"YtrZdrfOqIE","t":"中國新年不正宗？馬來西亞新年這一點最厲害！","d":"2026-02-02","dur":1717,"v":214228,"l":2682,"c":535,"u":"https://www.youtube.com/watch?v=YtrZdrfOqIE"},{"id":"oLfQwDJ2b-s","t":"操控新年歌的男人，你絕對不知道 ft.@jinyeye7840","d":"2026-01-29","dur":1391,"v":135247,"l":1661,"c":82,"u":"https://www.youtube.com/watch?v=oLfQwDJ2b-s"},{"id":"To6q7rpJn-Y","t":"跨越10000公里，只爲當穆斯林","d":"2026-01-26","dur":1438,"v":94160,"l":1652,"c":173,"u":"https://www.youtube.com/watch?v=To6q7rpJn-Y"},{"id":"2E3YQuHPa-c","t":"無論如何，我的孩子必須是🇲🇾人 ft.田原皓","d":"2026-01-22","dur":1313,"v":88902,"l":1793,"c":128,"u":"https://www.youtube.com/watch?v=2E3YQuHPa-c"},{"id":"7nE51tgNxRc","t":"穆斯林下地獄的99種方式 你絕對不懂！㊙","d":"2026-01-19","dur":1320,"v":184196,"l":2221,"c":177,"u":"https://www.youtube.com/watch?v=7nE51tgNxRc"},{"id":"vWYz-pwC0xI","t":"混血讓我想不開，宗教讓我太痛苦","d":"2026-01-15","dur":1451,"v":210264,"l":3980,"c":914,"u":"https://www.youtube.com/watch?v=vWYz-pwC0xI"},{"id":"vwisr--meJ8","t":"馬來西亞最重要的城市，但大馬人都不想去？！ft.@karenkongmusic","d":"2026-01-12","dur":1245,"v":59676,"l":1076,"c":139,"u":"https://www.youtube.com/watch?v=vwisr--meJ8"},{"id":"y188utPS5-I","t":"尋找爸爸屍體55年，結果竟然被隱瞞","d":"2026-01-08","dur":1737,"v":235524,"l":6260,"c":436,"u":"https://www.youtube.com/watch?v=y188utPS5-I"},{"id":"BsgORUiwbMA","t":"這件事，美女也忍不了！","d":"2025-12-22","dur":1154,"v":339352,"l":4045,"c":245,"u":"https://www.youtube.com/watch?v=BsgORUiwbMA"},{"id":"C2tZEy1POSA","t":"印尼華人不能講的秘密 ft.@gracelf","d":"2025-12-18","dur":1477,"v":436186,"l":5766,"c":1200,"u":"https://www.youtube.com/watch?v=C2tZEy1POSA"},{"id":"4j6XxxNbgDo","t":"華人這一點，馬來人真的不理解","d":"2025-12-15","dur":991,"v":138200,"l":2185,"c":114,"u":"https://www.youtube.com/watch?v=4j6XxxNbgDo"},{"id":"22rC5cOCsL0","t":"穆斯林超完美，只差這一點","d":"2025-12-11","dur":1248,"v":506919,"l":5594,"c":5400,"u":"https://www.youtube.com/watch?v=22rC5cOCsL0"},{"id":"RBz5NbUGZgE","t":"我的血統很骯髒，媽媽為何生下我！","d":"2025-12-08","dur":1370,"v":228818,"l":3951,"c":1100,"u":"https://www.youtube.com/watch?v=RBz5NbUGZgE"},{"id":"lf9psaMgrto","t":"公審大馬娛樂圈 網紅藝人大爆料 ft.陳慧恬，羅憶詩，林Big咏，Elaine","d":"2025-12-04","dur":1490,"v":115681,"l":1823,"c":171,"u":"https://www.youtube.com/watch?v=lf9psaMgrto"},{"id":"sZgln4sxgwc","t":"拯救華人節目的馬來人，傳奇冒險王20年全球大冒險 ft.巴麒","d":"2025-12-01","dur":1873,"v":140614,"l":4139,"c":357,"u":"https://www.youtube.com/watch?v=sZgln4sxgwc"},{"id":"JVDq9yUENKg","t":"爸爸出櫃又出軌，我該怎麼辦？","d":"2025-11-27","dur":1236,"v":267889,"l":3143,"c":197,"u":"https://www.youtube.com/watch?v=JVDq9yUENKg"},{"id":"Rzo-J3iU2b8","t":"華人超愛我，卻被馬來人看不起  ft.蕾拉","d":"2025-11-24","dur":1447,"v":303421,"l":4238,"c":241,"u":"https://www.youtube.com/watch?v=Rzo-J3iU2b8"},{"id":"cqA-wRSB5Dk","t":"三大種族爆聊性生活，史上尺度最大一集！（隨時下架）","d":"2025-11-20","dur":1395,"v":1183529,"l":10025,"c":687,"u":"https://www.youtube.com/watch?v=cqA-wRSB5Dk"},{"id":"wpjCHkxjlVw","t":"韓國人：我們要永遠待在馬來西亞！","d":"2025-11-17","dur":1380,"v":296543,"l":5788,"c":232,"u":"https://www.youtube.com/watch?v=wpjCHkxjlVw"},{"id":"98q158-Y2U4","t":"對不起，我騙了馬來西亞觀眾…","d":"2025-11-13","dur":1037,"v":54430,"l":1298,"c":112,"u":"https://www.youtube.com/watch?v=98q158-Y2U4"},{"id":"IhC4_3GUq14","t":"我不是華人，更不想當馬來人，誰來救救我😭","d":"2025-11-10","dur":957,"v":117082,"l":1926,"c":219,"u":"https://www.youtube.com/watch?v=IhC4_3GUq14"},{"id":"7RgMMNFQ098","t":"15年前被霸凌，討厭華人一輩子","d":"2025-11-06","dur":1094,"v":152597,"l":2141,"c":262,"u":"https://www.youtube.com/watch?v=7RgMMNFQ098"},{"id":"bHCM7Z7lVko","t":"馬來巨星：“40年前，馬來人華人原來是這樣…” @SheilaMajidOfficial","d":"2025-11-03","dur":1308,"v":133546,"l":4166,"c":530,"u":"https://www.youtube.com/watch?v=bHCM7Z7lVko"},{"id":"85h0r6FOpwM","t":"大馬最自豪這一點，又輸了😭 ft. @QiuFengZe","d":"2025-10-30","dur":949,"v":76989,"l":1509,"c":199,"u":"https://www.youtube.com/watch?v=85h0r6FOpwM"},{"id":"pqUdSOCdGvI","t":"對不起我的神，我要Cosplay......","d":"2025-10-27","dur":1540,"v":86285,"l":2035,"c":192,"u":"https://www.youtube.com/watch?v=pqUdSOCdGvI"},{"id":"iApPH62O8Sw","t":"戀愛腦晚期，因爲床技不捨得分手（未成年勿看）","d":"2025-10-23","dur":1455,"v":254070,"l":2666,"c":135,"u":"https://www.youtube.com/watch?v=iApPH62O8Sw"},{"id":"9Ioo20PB95E","t":"🇲🇾大馬人最害怕的兩個宗教......","d":"2025-10-20","dur":1287,"v":91924,"l":1560,"c":553,"u":"https://www.youtube.com/watch?v=9Ioo20PB95E"},{"id":"1j-jJx5R_kE","t":"印度味大公開🤫，因為XXX","d":"2025-10-16","dur":1054,"v":166118,"l":2099,"c":214,"u":"https://www.youtube.com/watch?v=1j-jJx5R_kE"},{"id":"8fwnaPoJXro","t":"最大！最多種族！最多人！最瘋狂的8小時超巨大彩繪","d":"2025-10-13","dur":1507,"v":140793,"l":5682,"c":288,"u":"https://www.youtube.com/watch?v=8fwnaPoJXro"},{"id":"X0wqW-im7TE","t":"馬來人不團結，這群人才是...（並非華人） @msqiwiie","d":"2025-10-09","dur":1520,"v":169806,"l":2560,"c":218,"u":"https://www.youtube.com/watch?v=X0wqW-im7TE"},{"id":"_IIk-k1AlMg","t":"華人拜錯神，後果很嚴重","d":"2025-10-06","dur":1731,"v":301583,"l":5664,"c":575,"u":"https://www.youtube.com/watch?v=_IIk-k1AlMg"},{"id":"j8qwKh38HS0","t":"放棄前途打政府工，值得嗎？","d":"2025-10-02","dur":1439,"v":316556,"l":4725,"c":302,"u":"https://www.youtube.com/watch?v=j8qwKh38HS0"},{"id":"znHaKrY-nvk","t":"馬來文，沒必要！","d":"2025-09-29","dur":1527,"v":378709,"l":5177,"c":531,"u":"https://www.youtube.com/watch?v=znHaKrY-nvk"},{"id":"_VKZJYT-n9Y","t":"肉骨茶這樣做根本不正宗！","d":"2025-09-25","dur":1058,"v":215058,"l":2377,"c":242,"u":"https://www.youtube.com/watch?v=_VKZJYT-n9Y"},{"id":"f-ClWS9BQvM","t":"馬來人超公主病，我該繼續嗎？（但她很可愛😭）","d":"2025-09-22","dur":1108,"v":165412,"l":1323,"c":77,"u":"https://www.youtube.com/watch?v=f-ClWS9BQvM"},{"id":"W0bcPm3pwAE","t":"對不起，我必須告訴大家軍隊的秘密㊙️（非大馬人勿看）","d":"2025-09-18","dur":997,"v":124984,"l":2440,"c":240,"u":"https://www.youtube.com/watch?v=W0bcPm3pwAE"},{"id":"GR_Ksxnwrfg","t":"華人沒來，馬來人真的很失望 Ft. Keretapi Sarong","d":"2025-09-15","dur":1237,"v":122919,"l":3721,"c":399,"u":"https://www.youtube.com/watch?v=GR_Ksxnwrfg"},{"id":"dKsjy0ZKb4g","t":"當各種族一起玩遊戲，意外發生了😨","d":"2025-09-11","dur":1501,"v":329371,"l":4074,"c":143,"u":"https://www.youtube.com/watch?v=dKsjy0ZKb4g"},{"id":"zQFaLutkAF8","t":"即便被馬來人討厭，我也想唱中文歌！","d":"2025-09-10","dur":1603,"v":560889,"l":10666,"c":804,"u":"https://www.youtube.com/watch?v=zQFaLutkAF8"},{"id":"6ucBO11AaC0","t":"🇲🇾孩子必須送出國，即便我們很愛馬來西亞  ft.@wabikongtv @samwongsx @yennis9805","d":"2025-09-08","dur":1591,"v":223624,"l":3278,"c":334,"u":"https://www.youtube.com/watch?v=6ucBO11AaC0"},{"id":"7O7tm8JuoGE","t":"為了國家犧牲前途，值得嗎？","d":"2025-09-04","dur":1348,"v":201027,"l":3204,"c":189,"u":"https://www.youtube.com/watch?v=7O7tm8JuoGE"},{"id":"KwrI8UGDVZs","t":"🇲🇾羽毛球輸了，我被全馬人罵  ft.吳柳瑩GohLiuYing","d":"2025-09-01","dur":1449,"v":132379,"l":2273,"c":151,"u":"https://www.youtube.com/watch?v=KwrI8UGDVZs"},{"id":"gLHFWk3ALwk","t":"華人女生：超想親親，但我尊重他的宗教","d":"2025-08-28","dur":1401,"v":263054,"l":3231,"c":846,"u":"https://www.youtube.com/watch?v=gLHFWk3ALwk"},{"id":"Xd74obaEnLs","t":"大馬超完美，只差這一點😩","d":"2025-08-25","dur":1472,"v":404390,"l":7029,"c":569,"u":"https://www.youtube.com/watch?v=Xd74obaEnLs"},{"id":"r8LlRuoJrak","t":"【亞洲巨星】你絕對不知道他是大馬人！  ft.AK關德輝","d":"2025-08-21","dur":2313,"v":139151,"l":3504,"c":488,"u":"https://www.youtube.com/watch?v=r8LlRuoJrak"},{"id":"uJccUrvFIto","t":"馬來西亞真實靈異故事（膽小者勿點！）","d":"2025-08-18","dur":1202,"v":333890,"l":3981,"c":240,"u":"https://www.youtube.com/watch?v=uJccUrvFIto"},{"id":"GK_kBI_gFm8","t":"GD事件後 , 竟然威脅要打他媽媽😨 【Jiasong的真實故事】","d":"2025-08-14","dur":1069,"v":41730,"l":743,"c":114,"u":"https://www.youtube.com/watch?v=GK_kBI_gFm8"},{"id":"uLPYtlpf_uc","t":"亂教明星馬來文，結果舞台竟然大喊（這次完蛋了）.....😨😨  ft. @TrashBandTW","d":"2025-08-11","dur":1044,"v":27132,"l":704,"c":42,"u":"https://www.youtube.com/watch?v=uLPYtlpf_uc"},{"id":"u6HzRX-t3ZU","t":"iban人被網暴“不配當媽媽”？","d":"2025-08-07","dur":1273,"v":92661,"l":1164,"c":72,"u":"https://www.youtube.com/watch?v=u6HzRX-t3ZU"},{"id":"A7cflpceaYw","t":"首次揭開我們過去的秘密......  ft.@soyaplan","d":"2025-08-04","dur":1178,"v":145607,"l":2478,"c":102,"u":"https://www.youtube.com/watch?v=A7cflpceaYw"},{"id":"X5ncE6RHjnw","t":"被華人誤會20年...","d":"2025-07-31","dur":982,"v":45042,"l":1094,"c":136,"u":"https://www.youtube.com/watch?v=X5ncE6RHjnw"},{"id":"v3kR1YsWsWc","t":"華人害我們買不起房","d":"2025-07-28","dur":966,"v":156306,"l":2469,"c":312,"u":"https://www.youtube.com/watch?v=v3kR1YsWsWc"},{"id":"VyE-VLxjnQw","t":"吉蘭丹人已經習慣水災...","d":"2025-07-24","dur":825,"v":38716,"l":756,"c":61,"u":"https://www.youtube.com/watch?v=VyE-VLxjnQw"},{"id":"oDcV13K37rM","t":"華人做娘惹糕被欺負？！（背後原因驚人）","d":"2025-07-21","dur":1170,"v":69546,"l":1466,"c":63,"u":"https://www.youtube.com/watch?v=oDcV13K37rM"},{"id":"3_XOowhJnCE","t":"馬來校長居然支持“脫衣舞” ？！","d":"2025-07-17","dur":1038,"v":22122,"l":483,"c":19,"u":"https://www.youtube.com/watch?v=3_XOowhJnCE"},{"id":"6Pxe578PQ34","t":"【拋柑🍊】竟然不是華人文化😨😨（WTF！）","d":"2025-07-14","dur":1408,"v":122297,"l":2333,"c":222,"u":"https://www.youtube.com/watch?v=6Pxe578PQ34"},{"id":"coGRWbymEds","t":"我們是代表國家隊🇲🇾，但...","d":"2025-07-10","dur":1000,"v":34379,"l":774,"c":21,"u":"https://www.youtube.com/watch?v=coGRWbymEds"},{"id":"k7gu0PBT1kE","t":"為何香港人到馬來西亞會上癮？原因嚇死人🤯 ft.@DiDa324","d":"2025-07-07","dur":1243,"v":133317,"l":3168,"c":187,"u":"https://www.youtube.com/watch?v=k7gu0PBT1kE"},{"id":"dtFEsxk79M0","t":"中醫 VS 西醫 吵起來了… （後悔拍這一集😨）","d":"2025-07-03","dur":1181,"v":31042,"l":679,"c":92,"u":"https://www.youtube.com/watch?v=dtFEsxk79M0"},{"id":"XgITmieUKQQ","t":"華人誤會了！！馬來女生包頭巾的秘密 🈲","d":"2025-06-30","dur":1248,"v":476121,"l":6551,"c":517,"u":"https://www.youtube.com/watch?v=XgITmieUKQQ"},{"id":"i_ApTiT_QIE","t":"🇲🇾不敢相信他是華人。。。 ft.@NigelSparks","d":"2025-06-26","dur":1000,"v":165326,"l":3599,"c":233,"u":"https://www.youtube.com/watch?v=i_ApTiT_QIE"},{"id":"c6qcUzT3tgs","t":"伊班Iban不是這樣的....","d":"2025-06-23","dur":938,"v":36311,"l":888,"c":70,"u":"https://www.youtube.com/watch?v=c6qcUzT3tgs"},{"id":"qzpWjEimolQ","t":"🇲🇾網民決定網紅的生死！！","d":"2025-06-19","dur":1273,"v":32506,"l":995,"c":82,"u":"https://www.youtube.com/watch?v=qzpWjEimolQ"},{"id":"4d9zTsC5XUI","t":"🇲🇾20個沙巴原住民的秘密㊙️","d":"2025-06-16","dur":1153,"v":49244,"l":1206,"c":67,"u":"https://www.youtube.com/watch?v=4d9zTsC5XUI"},{"id":"U2otnguFWxw","t":"57歲開始健身，後果是...😨","d":"2025-06-12","dur":1053,"v":22857,"l":577,"c":29,"u":"https://www.youtube.com/watch?v=U2otnguFWxw"},{"id":"beSx4hpfbW4","t":"放棄日本、定居大馬更好！","d":"2025-06-09","dur":986,"v":166880,"l":4339,"c":220,"u":"https://www.youtube.com/watch?v=beSx4hpfbW4"},{"id":"nBzbUL3y85A","t":"沙巴砂拉越竟然是兩個世界","d":"2025-06-05","dur":1206,"v":129112,"l":2433,"c":266,"u":"https://www.youtube.com/watch?v=nBzbUL3y85A"},{"id":"pUbO-bMrcVI","t":"決定成為素食者原因是....","d":"2025-06-02","dur":401,"v":29216,"l":827,"c":74,"u":"https://www.youtube.com/watch?v=pUbO-bMrcVI"},{"id":"6cwBUq-VZd0","t":"🇲🇾沙巴原住民慶典有多瘋狂！ 了解全沙巴慶祝的kaamatan ！","d":"2025-05-29","dur":1246,"v":63472,"l":1551,"c":148,"u":"https://www.youtube.com/watch?v=6cwBUq-VZd0"},{"id":"zgHaNsvTzyc","t":"Iban族這樣玩Gawai合理嗎？！","d":"2025-05-26","dur":1248,"v":73832,"l":1584,"c":111,"u":"https://www.youtube.com/watch?v=zgHaNsvTzyc"},{"id":"VYsJjNSP-34","t":"馬來人不可以相信算命！！","d":"2025-05-22","dur":1526,"v":109456,"l":2307,"c":83,"u":"https://www.youtube.com/watch?v=VYsJjNSP-34"},{"id":"Bxv1oaXAEuQ","t":"東馬人搶我們飯碗！！！","d":"2025-05-19","dur":1483,"v":249994,"l":3023,"c":527,"u":"https://www.youtube.com/watch?v=Bxv1oaXAEuQ"},{"id":"rj9exekHMKI","t":"街舞Battle華人被馬來人欺負，但....","d":"2025-05-15","dur":1517,"v":44008,"l":1004,"c":64,"u":"https://www.youtube.com/watch?v=rj9exekHMKI"},{"id":"PEcuo4NS6eA","t":"做了15年YouTube我們有話想說","d":"2025-05-12","dur":1378,"v":210622,"l":2832,"c":79,"u":"https://www.youtube.com/watch?v=PEcuo4NS6eA"},{"id":"Tqp2dLbC1wM","t":"首相政治秘書默默為華人做了很多事🤫（別告訴其他人）","d":"2025-05-08","dur":1282,"v":90267,"l":2244,"c":179,"u":"https://www.youtube.com/watch?v=Tqp2dLbC1wM"},{"id":"SeryrscAFHg","t":"對不起...沒想到印度人遭遇這些😭","d":"2025-05-05","dur":1351,"v":318531,"l":3685,"c":245,"u":"https://www.youtube.com/watch?v=SeryrscAFHg"},{"id":"lrp_cRbcL5w","t":"馬來人愛情觀有點嚇到😨","d":"2025-05-01","dur":1421,"v":120018,"l":2329,"c":168,"u":"https://www.youtube.com/watch?v=lrp_cRbcL5w"},{"id":"sNQvXuvkcm8","t":"這對母女很有愛，90%華人學不來。","d":"2025-04-28","dur":1243,"v":56116,"l":1125,"c":50,"u":"https://www.youtube.com/watch?v=sNQvXuvkcm8"},{"id":"-AoHzYevpTw","t":"韓國人：馬來西亞長大更好！","d":"2025-04-24","dur":1179,"v":243322,"l":4486,"c":200,"u":"https://www.youtube.com/watch?v=-AoHzYevpTw"},{"id":"N82LO1rjMgU","t":"華人：富養才是最好的！","d":"2025-04-21","dur":1250,"v":263047,"l":2452,"c":86,"u":"https://www.youtube.com/watch?v=N82LO1rjMgU"},{"id":"CQsp1ZsZV08","t":"中國餐廳在🇲🇾崛起的原因（嚇死人）","d":"2025-04-17","dur":660,"v":85201,"l":1239,"c":437,"u":"https://www.youtube.com/watch?v=CQsp1ZsZV08"},{"id":"jKvZGG9jHwc","t":"🇲🇾華人不會中文，會有什麼影響？（好像還好）","d":"2025-04-14","dur":1175,"v":500983,"l":5797,"c":944,"u":"https://www.youtube.com/watch?v=jKvZGG9jHwc"},{"id":"wf-zs4qOto4","t":"現代育兒方式變超多","d":"2025-04-11","dur":1241,"v":54201,"l":889,"c":58,"u":"https://www.youtube.com/watch?v=wf-zs4qOto4"},{"id":"erVhatBM5wY","t":"🇲🇾馬來人籃球比較差的原因，其實華人沒有比較厲害…","d":"2025-04-07","dur":1495,"v":347316,"l":6082,"c":204,"u":"https://www.youtube.com/watch?v=erVhatBM5wY"},{"id":"orABZx0YNGU","t":"馬來人唱“你還愛我嗎”，驚訝全場！","d":"2025-04-03","dur":1236,"v":37937,"l":1168,"c":59,"u":"https://www.youtube.com/watch?v=orABZx0YNGU"},{"id":"L5LH5-WXurg","t":"為何華人寧可暈倒，也要puasa（原因嚇死人）","d":"2025-03-31","dur":1338,"v":137253,"l":3561,"c":204,"u":"https://www.youtube.com/watch?v=L5LH5-WXurg"},{"id":"k93JhJ-xHZM","t":"馬來人Raya竟然做這件事😨（不可思議）","d":"2025-03-27","dur":1148,"v":106465,"l":2037,"c":265,"u":"https://www.youtube.com/watch?v=k93JhJ-xHZM"},{"id":"nCNQ46QOt5Q","t":"🇲🇾馬來人包頭巾的秘密","d":"2025-03-24","dur":987,"v":102894,"l":1980,"c":361,"u":"https://www.youtube.com/watch?v=nCNQ46QOt5Q"},{"id":"XMYiN54R18M","t":"🇲🇾測試9歲小朋友會Racist嗎","d":"2025-03-20","dur":930,"v":146919,"l":2835,"c":164,"u":"https://www.youtube.com/watch?v=XMYiN54R18M"},{"id":"CqneTRsyKWs","t":"當面問馬來人敏感問題㊙️㊙️","d":"2025-03-17","dur":1010,"v":291296,"l":4179,"c":369,"u":"https://www.youtube.com/watch?v=CqneTRsyKWs"},{"id":"Wp9TNDf-YqU","t":"🇯🇵人最愛哪個種族的食物？ft @Manahello","d":"2025-03-14","dur":934,"v":75157,"l":2017,"c":156,"u":"https://www.youtube.com/watch?v=Wp9TNDf-YqU"},{"id":"Rik7cWiNiX8","t":"就算家人離開，我也要留在🇲🇾！！","d":"2025-03-10","dur":922,"v":178866,"l":4689,"c":299,"u":"https://www.youtube.com/watch?v=Rik7cWiNiX8"},{"id":"5sa0GoKbrvU","t":"馬來人不敢說的秘密㊙️（隨時下架）","d":"2025-03-06","dur":1087,"v":686225,"l":10093,"c":794,"u":"https://www.youtube.com/watch?v=5sa0GoKbrvU"},{"id":"dhEoACQi7O0","t":"被迫躲避警察14年....（小心下一個是你！）","d":"2025-03-03","dur":1594,"v":260754,"l":5140,"c":557,"u":"https://www.youtube.com/watch?v=dhEoACQi7O0"},{"id":"7I5goN2u71w","t":"私人電視台開箱㊙️㊙️","d":"2025-02-27","dur":1376,"v":30642,"l":950,"c":68,"u":"https://www.youtube.com/watch?v=7I5goN2u71w"},{"id":"gUEEi8Pndgc","t":"新加坡馬來人沒的選......","d":"2025-02-17","dur":979,"v":243376,"l":3979,"c":921,"u":"https://www.youtube.com/watch?v=gUEEi8Pndgc"},{"id":"zUgzY9t4Qrk","t":"被穆斯林戀愛觀嚇死！！","d":"2025-02-13","dur":1198,"v":282884,"l":4140,"c":215,"u":"https://www.youtube.com/watch?v=zUgzY9t4Qrk"},{"id":"goiN9GmuSgk","t":"因為酸民，我選擇了馬來人......","d":"2025-02-08","dur":980,"v":86005,"l":1474,"c":149,"u":"https://www.youtube.com/watch?v=goiN9GmuSgk"},{"id":"3p4DRpETmbI","t":"聊種族敏感話題的原因…🈲🈲","d":"2025-02-06","dur":1470,"v":201685,"l":5146,"c":403,"u":"https://www.youtube.com/watch?v=3p4DRpETmbI"},{"id":"9DSanzwIX-w","t":"中國人新年出乎意料😨😨！","d":"2025-01-30","dur":1365,"v":413789,"l":5659,"c":526,"u":"https://www.youtube.com/watch?v=9DSanzwIX-w"},{"id":"rkHYJLoFyaE","t":"穆斯林怕蛇年的秘密㊙️🤫","d":"2025-01-27","dur":853,"v":123231,"l":3257,"c":193,"u":"https://www.youtube.com/watch?v=rkHYJLoFyaE"},{"id":"2iRNvmLvCvY","t":"我只能和華人做朋友","d":"2025-01-20","dur":789,"v":149806,"l":2796,"c":169,"u":"https://www.youtube.com/watch?v=2iRNvmLvCvY"},{"id":"-WoDaor_Ie8","t":"對不起，非華人拜託別念華校，因為....","d":"2025-01-13","dur":872,"v":242419,"l":4327,"c":416,"u":"https://www.youtube.com/watch?v=-WoDaor_Ie8"},{"id":"dCBMbwnKghc","t":"救命，我離不開馬來西亞了","d":"2025-01-09","dur":772,"v":268715,"l":5012,"c":317,"u":"https://www.youtube.com/watch?v=dCBMbwnKghc"},{"id":"8N6iwE6NGoU","t":"🇲🇾找到了馬六甲的葡萄牙人！！","d":"2025-01-06","dur":907,"v":45744,"l":1111,"c":89,"u":"https://www.youtube.com/watch?v=8N6iwE6NGoU"},{"id":"VLXxoUrXuQM","t":"別再看不起⁠大馬YouTuber了","d":"2025-01-03","dur":545,"v":100142,"l":3569,"c":252,"u":"https://www.youtube.com/watch?v=VLXxoUrXuQM"},{"id":"DvS_93u0ESQ","t":"為了迎合華人，她不顧一切。","d":"2024-12-30","dur":684,"v":157633,"l":3485,"c":873,"u":"https://www.youtube.com/watch?v=DvS_93u0ESQ"},{"id":"ER-LtmblRJg","t":"🇲🇾真的有很多混血儿...不要長得黑就覺得我是馬來人😠","d":"2024-12-26","dur":183,"v":10727,"l":224,"c":26,"u":"https://www.youtube.com/watch?v=ER-LtmblRJg"},{"id":"WpXQtmTTywA","t":"尋找親生父母 18 年， 依然失敗。","d":"2024-12-26","dur":700,"v":64382,"l":1527,"c":120,"u":"https://www.youtube.com/watch?v=WpXQtmTTywA"},{"id":"MSL3arrw_7g","t":"45年前，為了夢想來到吉隆坡","d":"2024-12-19","dur":593,"v":48383,"l":1465,"c":74,"u":"https://www.youtube.com/watch?v=MSL3arrw_7g"},{"id":"wKcm19q8N-A","t":"95%🇲🇾人都認識他們","d":"2024-12-12","dur":825,"v":29814,"l":671,"c":26,"u":"https://www.youtube.com/watch?v=wKcm19q8N-A"},{"id":"U-HfbUHROH8","t":"她只是位马来混血，对她太苛刻了吧...","d":"2024-12-05","dur":720,"v":137568,"l":2270,"c":444,"u":"https://www.youtube.com/watch?v=U-HfbUHROH8"},{"id":"hIqaPAtNi5M","t":"又一個外國人在🇲🇾被欺負，心疼…","d":"2024-11-28","dur":846,"v":84933,"l":1948,"c":339,"u":"https://www.youtube.com/watch?v=hIqaPAtNi5M"},{"id":"I_T0p7z4KuM","t":"🇲🇾大馬成立的關鍵（歷史課本上沒教的）","d":"2024-11-21","dur":819,"v":109699,"l":1873,"c":112,"u":"https://www.youtube.com/watch?v=I_T0p7z4KuM"},{"id":"1Q0fuWnswiI","t":"🇲🇾網紅結婚內幕，婆媳問題靠老公處理！？","d":"2024-11-11","dur":772,"v":102209,"l":1735,"c":64,"u":"https://www.youtube.com/watch?v=1Q0fuWnswiI"},{"id":"5bG8rRnvOpA","t":"為了減肥如此不折手段⋯","d":"2024-11-04","dur":873,"v":27785,"l":587,"c":15,"u":"https://www.youtube.com/watch?v=5bG8rRnvOpA"},{"id":"2LeB4Ii5bzU","t":"🇧🇳華人受委屈，但卻離不開","d":"2024-10-28","dur":770,"v":1548423,"l":12049,"c":1800,"u":"https://www.youtube.com/watch?v=2LeB4Ii5bzU"},{"id":"4qPLWuqj0Ac","t":"🇲🇾混血兒不好當，看眼色過活😭😭","d":"2024-10-21","dur":668,"v":86000,"l":1805,"c":158,"u":"https://www.youtube.com/watch?v=4qPLWuqj0Ac"},{"id":"WW9e8GkMFpg","t":"你们华人都误会娘惹了！！！","d":"2024-10-17","dur":1067,"v":563630,"l":11094,"c":1300,"u":"https://www.youtube.com/watch?v=WW9e8GkMFpg"},{"id":"WoyPv0N9jZs","t":"你不敢問的種族問題，美女們幫你解答","d":"2024-10-10","dur":1056,"v":499824,"l":5831,"c":336,"u":"https://www.youtube.com/watch?v=WoyPv0N9jZs"},{"id":"bF3nICyEyhI","t":"華人不退休，拼命工作到底為了什麼😭😭","d":"2024-10-07","dur":707,"v":61040,"l":995,"c":94,"u":"https://www.youtube.com/watch?v=bF3nICyEyhI"},{"id":"Rg-MihLT3J8","t":"被華人男生拒絕後竟然和馬來男生xx！😱😱","d":"2024-10-03","dur":822,"v":545830,"l":4858,"c":1700,"u":"https://www.youtube.com/watch?v=Rg-MihLT3J8"},{"id":"QjfbtH_Xi_Q","t":"馬來女生苦學中文背後原因嚇死人？！😨😨","d":"2024-09-30","dur":740,"v":577153,"l":9211,"c":537,"u":"https://www.youtube.com/watch?v=QjfbtH_Xi_Q"},{"id":"wlL2PBULIaw","t":"馬來人對LGBT對真實看法…","d":"2024-09-26","dur":719,"v":121156,"l":2574,"c":299,"u":"https://www.youtube.com/watch?v=wlL2PBULIaw"},{"id":"NC7DPKxLegA","t":"全大馬一起慶中秋🏮🥮","d":"2024-09-23","dur":631,"v":44655,"l":1232,"c":61,"u":"https://www.youtube.com/watch?v=NC7DPKxLegA"},{"id":"7O54xrjLC3o","t":"🇲🇾東馬22天走完2200KM，有話想說。","d":"2024-09-15","dur":1584,"v":114285,"l":3561,"c":315,"u":"https://www.youtube.com/watch?v=7O54xrjLC3o"},{"id":"3zeribXG9OE","t":"日本佔領沙巴留下的痕跡","d":"2024-09-12","dur":1699,"v":76220,"l":1662,"c":96,"u":"https://www.youtube.com/watch?v=3zeribXG9OE"},{"id":"mBtLbaIMjpc","t":"🇬🇧爸爸超愛大馬，無奈發生這件事後必須離開","d":"2024-09-11","dur":1784,"v":107281,"l":2127,"c":172,"u":"https://www.youtube.com/watch?v=mBtLbaIMjpc"},{"id":"94fO_R2If_g","t":"沒想到開車進沙巴需要這樣😨！","d":"2024-09-08","dur":1494,"v":89215,"l":1879,"c":203,"u":"https://www.youtube.com/watch?v=94fO_R2If_g"},{"id":"2QEgBgVbj6I","t":"🇲🇾大馬IC可以這樣玩？！華人恐怕無法😨","d":"2024-09-05","dur":1505,"v":130268,"l":2271,"c":156,"u":"https://www.youtube.com/watch?v=2QEgBgVbj6I"},{"id":"h7_qr6ylrhU","t":"🇲🇾大馬竟然還有這樣的路，一定要花重金請司機！","d":"2024-09-03","dur":1923,"v":100524,"l":1796,"c":90,"u":"https://www.youtube.com/watch?v=h7_qr6ylrhU"},{"id":"5-xSYr56iKA","t":"80年前被強制整形（你們怎麼看？）","d":"2024-09-01","dur":1618,"v":102272,"l":1879,"c":77,"u":"https://www.youtube.com/watch?v=5-xSYr56iKA"},{"id":"XU2sd7G6qyc","t":"砂拉越人對831有意見：這不是我們的節日😡","d":"2024-08-29","dur":1774,"v":359856,"l":5735,"c":813,"u":"https://www.youtube.com/watch?v=XU2sd7G6qyc"},{"id":"yXt2QCYyXDY","t":"🇲🇾全馬最陰森瀑布，殘忍命案就在這發生","d":"2024-08-27","dur":1520,"v":146350,"l":2293,"c":136,"u":"https://www.youtube.com/watch?v=yXt2QCYyXDY"},{"id":"8SlPgOROzxo","t":"不停的開車22天，尋找🇲🇾10個被遺忘民族！！！","d":"2024-08-25","dur":1522,"v":143510,"l":3048,"c":328,"u":"https://www.youtube.com/watch?v=8SlPgOROzxo"},{"id":"9wQhbDDkk9Q","t":"去了東馬探險後的感想🤫🤫","d":"2024-08-23","dur":271,"v":44883,"l":1455,"c":127,"u":"https://www.youtube.com/watch?v=9wQhbDDkk9Q"},{"id":"Jmb1Xu2byFM","t":"印度女鬼上身了😨","d":"2024-08-19","dur":904,"v":95340,"l":1393,"c":97,"u":"https://www.youtube.com/watch?v=Jmb1Xu2byFM"},{"id":"NFuQtZKz7Cg","t":"害怕認識華人了…. 😱","d":"2024-08-12","dur":562,"v":45752,"l":850,"c":44,"u":"https://www.youtube.com/watch?v=NFuQtZKz7Cg"},{"id":"AWnSU8F6CbM","t":"七夕脫單看這集💘🧑‍🤝‍🧑","d":"2024-08-08","dur":1062,"v":271528,"l":3019,"c":229,"u":"https://www.youtube.com/watch?v=AWnSU8F6CbM"},{"id":"ECUE0VYmS-k","t":"🇲🇾西馬深山部落大探險！","d":"2024-08-05","dur":769,"v":38336,"l":920,"c":111,"u":"https://www.youtube.com/watch?v=ECUE0VYmS-k"},{"id":"Z5qPb0gJjzw","t":"🇨🇳穆斯林被罵慘！WHY🤨","d":"2024-07-29","dur":807,"v":460884,"l":5434,"c":2800,"u":"https://www.youtube.com/watch?v=Z5qPb0gJjzw"},{"id":"2v4ABwoJUVI","t":"各大種族一起聊色（🈲️隨時下架！）","d":"2024-07-22","dur":891,"v":393615,"l":4320,"c":259,"u":"https://www.youtube.com/watch?v=2v4ABwoJUVI"},{"id":"l75HZYlVi-A","t":"女兒就是賠錢貨😡💢","d":"2024-07-15","dur":720,"v":92472,"l":1480,"c":117,"u":"https://www.youtube.com/watch?v=l75HZYlVi-A"},{"id":"A4pFSrNDJmM","t":"蔬菜贵不是农民的错😡💢（揭露真正原因）","d":"2024-07-08","dur":866,"v":57849,"l":1183,"c":93,"u":"https://www.youtube.com/watch?v=A4pFSrNDJmM"},{"id":"hmJdXPMGjFs","t":"每天3小時上學路程，到底長什麼樣🥹","d":"2024-07-01","dur":713,"v":79307,"l":1891,"c":150,"u":"https://www.youtube.com/watch?v=hmJdXPMGjFs"},{"id":"xxnRdsNaLTU","t":"為了大馬IC，不擇手段…","d":"2024-06-27","dur":688,"v":103138,"l":1656,"c":518,"u":"https://www.youtube.com/watch?v=xxnRdsNaLTU"},{"id":"vUBe0fQKv84","t":"深山裡的愛情故事❤️","d":"2024-06-24","dur":1041,"v":106994,"l":1849,"c":79,"u":"https://www.youtube.com/watch?v=vUBe0fQKv84"},{"id":"Y1LoWuvzDvg","t":"馬來人不小心吃到豬肉...","d":"2024-06-20","dur":722,"v":140529,"l":2973,"c":236,"u":"https://www.youtube.com/watch?v=Y1LoWuvzDvg"},{"id":"RSDGRK4FnZM","t":"品冠：我的馬來恩人🥹","d":"2024-06-17","dur":759,"v":62515,"l":1636,"c":60,"u":"https://www.youtube.com/watch?v=RSDGRK4FnZM"},{"id":"SuWh3ICwbT4","t":"登嘉樓發生了一些事🥹🥹","d":"2024-06-13","dur":477,"v":69623,"l":1551,"c":162,"u":"https://www.youtube.com/watch?v=SuWh3ICwbT4"},{"id":"V46xl38DdXk","t":"華人闖入錫克節慶，結果被罵？！😱","d":"2024-06-10","dur":857,"v":219734,"l":4537,"c":228,"u":"https://www.youtube.com/watch?v=V46xl38DdXk"},{"id":"DjOpGl_JmcM","t":"馬來人賣超美味華人美食！！😋華人生意還好嗎？？😭","d":"2024-06-06","dur":574,"v":177690,"l":3858,"c":230,"u":"https://www.youtube.com/watch?v=DjOpGl_JmcM"},{"id":"Thid2dwUmIs","t":"馬來人坐月子要1年？！ @TVAkiyo","d":"2024-06-04","dur":931,"v":235457,"l":3192,"c":74,"u":"https://www.youtube.com/watch?v=Thid2dwUmIs"},{"id":"m9f4WoV28Mk","t":"吉打華人人口不斷流失⋯","d":"2024-05-23","dur":552,"v":585226,"l":6759,"c":881,"u":"https://www.youtube.com/watch?v=m9f4WoV28Mk"},{"id":"MbZHtdJlxUk","t":"印度人去華小上課被叫黑人牙膏？！😭😭","d":"2024-05-20","dur":676,"v":92318,"l":1934,"c":135,"u":"https://www.youtube.com/watch?v=MbZHtdJlxUk"},{"id":"_VjGm-b_ABw","t":"砂拉越超乎你想像的強大😱","d":"2024-05-16","dur":706,"v":181387,"l":3402,"c":461,"u":"https://www.youtube.com/watch?v=_VjGm-b_ABw"},{"id":"dKxdYRixdpQ","t":"華人：中學華人都霸凌我🥲","d":"2024-05-13","dur":793,"v":92841,"l":1932,"c":265,"u":"https://www.youtube.com/watch?v=dKxdYRixdpQ"},{"id":"POYDfbupfJE","t":"@CodyHongTV :Subang家火災鄰居袖手旁觀？！！😭🥶","d":"2024-05-09","dur":951,"v":93473,"l":1678,"c":168,"u":"https://www.youtube.com/watch?v=POYDfbupfJE"},{"id":"m_y7wzDFp-c","t":"kedah保守出乎想像..","d":"2024-05-06","dur":645,"v":92218,"l":1751,"c":198,"u":"https://www.youtube.com/watch?v=m_y7wzDFp-c"},{"id":"NpUJu3Iv-QM","t":"新加坡對面，神秘土著部落😨","d":"2024-05-02","dur":493,"v":111541,"l":1823,"c":191,"u":"https://www.youtube.com/watch?v=NpUJu3Iv-QM"},{"id":"A5-EpNj3CLo","t":"🇲🇾各族對【死】的定義大不同！ @HishikoTV","d":"2024-04-29","dur":1007,"v":167485,"l":4786,"c":223,"u":"https://www.youtube.com/watch?v=A5-EpNj3CLo"},{"id":"e3UWtwHPRaI","t":"馬來人去JB遊神被歧視？！😨😨","d":"2024-04-25","dur":769,"v":304041,"l":4324,"c":782,"u":"https://www.youtube.com/watch?v=e3UWtwHPRaI"},{"id":"PrK7PMpmO4Y","t":"「真主襪」事件，馬來人為何生氣（隨時下架）🥶🥲","d":"2024-04-22","dur":1014,"v":231064,"l":5439,"c":2500,"u":"https://www.youtube.com/watch?v=PrK7PMpmO4Y"},{"id":"zEba90ZrgoI","t":"RAYA潛入馬來人家，大家在吃肉乾！？🈲🈲","d":"2024-04-18","dur":725,"v":488710,"l":7602,"c":476,"u":"https://www.youtube.com/watch?v=zEba90ZrgoI"},{"id":"WCi0sBMySyA","t":"90後怒嗆：00後太爛了！缺乏磨練🥶🥶🥶","d":"2024-04-15","dur":845,"v":140433,"l":2438,"c":206,"u":"https://www.youtube.com/watch?v=WCi0sBMySyA"},{"id":"UYYGdobAHPc","t":"馬來人苦學中醫，背後原因竟然是這個？！🥶🥶🥶","d":"2024-04-11","dur":670,"v":142558,"l":3167,"c":153,"u":"https://www.youtube.com/watch?v=UYYGdobAHPc"},{"id":"bqS7h_z8CBg","t":"馬來RAYA歌超震撼，竟然比華人CNY歌特別！","d":"2024-04-08","dur":836,"v":190469,"l":3652,"c":170,"u":"https://www.youtube.com/watch?v=bqS7h_z8CBg"},{"id":"6CjR1u3L-bg","t":"Perak馬來人超級不一樣😨😨！！","d":"2024-04-04","dur":644,"v":105882,"l":1920,"c":174,"u":"https://www.youtube.com/watch?v=6CjR1u3L-bg"},{"id":"CtZbxzRfkwI","t":"無法剪頭髮的宗教！而且要隨時帶著刀！【錫克人的秘密】","d":"2024-04-01","dur":777,"v":93910,"l":2486,"c":221,"u":"https://www.youtube.com/watch?v=CtZbxzRfkwI"},{"id":"WcTIxkC7fmY","t":"馬來人：我賣叉燒飯！我很光榮🥰🥰【柔佛】","d":"2024-03-28","dur":743,"v":235850,"l":4133,"c":324,"u":"https://www.youtube.com/watch?v=WcTIxkC7fmY"},{"id":"SsghQSp8o7M","t":"70%的人都無法全對的遊戲😨","d":"2024-03-25","dur":693,"v":34728,"l":741,"c":38,"u":"https://www.youtube.com/watch?v=SsghQSp8o7M"},{"id":"UoelXaHRZe8","t":"🇲🇾當全大馬一起PUASA（有洋蔥😭）","d":"2024-03-21","dur":1161,"v":436518,"l":6687,"c":333,"u":"https://www.youtube.com/watch?v=UoelXaHRZe8"},{"id":"Uoa4uCmz9h8","t":"johor印度人的委屈🥲🥲","d":"2024-03-18","dur":806,"v":68483,"l":1361,"c":253,"u":"https://www.youtube.com/watch?v=Uoa4uCmz9h8"},{"id":"vVgikYfan8g","t":"印度阿嬤有55個華人孩子😱","d":"2024-03-14","dur":739,"v":225612,"l":3220,"c":110,"u":"https://www.youtube.com/watch?v=vVgikYfan8g"},{"id":"-brv6924ncI","t":"你無法想像的試管嬰兒全過程（超震撼）😱😱","d":"2024-03-07","dur":554,"v":46253,"l":858,"c":31,"u":"https://www.youtube.com/watch?v=-brv6924ncI"},{"id":"oXLR8lmjTGg","t":"檳城華人多，會最Racist！？【KL VS Penang】","d":"2024-02-26","dur":694,"v":177946,"l":2897,"c":421,"u":"https://www.youtube.com/watch?v=oXLR8lmjTGg"},{"id":"ImhPDO_UhzI","t":"🇲🇾土著美女PK！原來她們都這樣！！","d":"2024-02-19","dur":641,"v":101335,"l":1971,"c":250,"u":"https://www.youtube.com/watch?v=ImhPDO_UhzI"},{"id":"FHr4qYkhvDw","t":"華人：穆斯林也可以，宗教不會影響我對她的愛！！💓","d":"2024-02-13","dur":773,"v":666120,"l":7565,"c":1100,"u":"https://www.youtube.com/watch?v=FHr4qYkhvDw"},{"id":"1vz7etDfDiM","t":"屬於大馬人真正的撈生❤️","d":"2024-02-08","dur":1064,"v":227822,"l":6949,"c":512,"u":"https://www.youtube.com/watch?v=1vz7etDfDiM"},{"id":"YtcPLJ9wXzY","t":"🇲🇾華人體驗大寶森節，發現這輩子沒看過的祭拜習俗！","d":"2024-02-05","dur":554,"v":48235,"l":1134,"c":63,"u":"https://www.youtube.com/watch?v=YtcPLJ9wXzY"},{"id":"qk2BIEVLmqQ","t":"嬰兒拋棄在廢棄，親生父母太殘酷😨","d":"2024-01-31","dur":550,"v":232407,"l":3583,"c":199,"u":"https://www.youtube.com/watch?v=qk2BIEVLmqQ"},{"id":"tmQ84hSJ0uE","t":"50年前的513，華裔穆斯林經歷了什麼","d":"2024-01-23","dur":769,"v":198123,"l":3381,"c":658,"u":"https://www.youtube.com/watch?v=tmQ84hSJ0uE"},{"id":"YiG5681NhBs","t":"🇲🇾大馬開車最危險的州屬！？😨😨","d":"2024-01-18","dur":764,"v":44876,"l":817,"c":61,"u":"https://www.youtube.com/watch?v=YiG5681NhBs"},{"id":"jJUJyZlgpsQ","t":"又被印度人誤會了😨😨！","d":"2024-01-09","dur":863,"v":64750,"l":1227,"c":207,"u":"https://www.youtube.com/watch?v=jJUJyZlgpsQ"},{"id":"LGS8Pim-3AA","t":"《種族奇事》重大宣布","d":"2024-01-04","dur":583,"v":29744,"l":840,"c":36,"u":"https://www.youtube.com/watch?v=LGS8Pim-3AA"},{"id":"5dmKzrNkVVY","t":"馬來人拍吻戲，但不是夫妻要怎麼辦！（隨時下架！）","d":"2023-12-26","dur":783,"v":82564,"l":1650,"c":328,"u":"https://www.youtube.com/watch?v=5dmKzrNkVVY"},{"id":"vAr6UmNpvFs","t":"了解印度人在大馬的想法🤫【相處24小時】","d":"2023-12-21","dur":731,"v":41635,"l":1152,"c":45,"u":"https://www.youtube.com/watch?v=vAr6UmNpvFs"},{"id":"fpOljvp-NCY","t":"為🇲🇾付出了20年的中國媽媽，卻被無情拒絕（求幫助）","d":"2023-12-18","dur":984,"v":173416,"l":3874,"c":539,"u":"https://www.youtube.com/watch?v=fpOljvp-NCY"},{"id":"fj5Y38RRBO4","t":"卡達山女生超出你的想像😨","d":"2023-12-14","dur":903,"v":88103,"l":2765,"c":192,"u":"https://www.youtube.com/watch?v=fj5Y38RRBO4"},{"id":"r9q2XL0Rs9A","t":"🇲🇾伊班小學原來上課會這樣！❤️","d":"2023-12-11","dur":834,"v":96878,"l":2870,"c":114,"u":"https://www.youtube.com/watch?v=r9q2XL0Rs9A"},{"id":"FBp_7OPx_uI","t":"🇲🇾全村人一整天喝酒的地方！！","d":"2023-12-07","dur":1358,"v":214196,"l":5686,"c":276,"u":"https://www.youtube.com/watch?v=FBp_7OPx_uI"},{"id":"Fk_DhZup2yA","t":"伊班全村人幫我們解答，對Orang Iban的疑惑！ @Oliviavia1999","d":"2023-12-04","dur":1156,"v":414921,"l":8433,"c":587,"u":"https://www.youtube.com/watch?v=Fk_DhZup2yA"},{"id":"8DrTk1MqqWM","t":"🇲🇾砂拉越土著伊班部落😨！首次對外公開給大家！【伊班部落 Orang Iban 】","d":"2023-11-30","dur":1171,"v":291526,"l":9445,"c":358,"u":"https://www.youtube.com/watch?v=8DrTk1MqqWM"},{"id":"i3tiVex11cg","t":"砂拉越超不一樣！！🇲🇾真正的團結！ 【Sibu詩巫, Sarawak】","d":"2023-11-27","dur":815,"v":531974,"l":8057,"c":887,"u":"https://www.youtube.com/watch?v=i3tiVex11cg"},{"id":"CANkGg2f4-U","t":"首次到Perlis玻璃市，意外發現驚喜！！","d":"2023-11-23","dur":762,"v":176845,"l":2404,"c":255,"u":"https://www.youtube.com/watch?v=CANkGg2f4-U"},{"id":"si3fWviH8L4","t":"華人15年在印度家庭生活，連周杰倫都不認識！","d":"2023-11-20","dur":729,"v":1640380,"l":16786,"c":916,"u":"https://www.youtube.com/watch?v=si3fWviH8L4"},{"id":"RkgFjyVelh4","t":"🇲🇾好多優秀的大馬人在台灣！！【宜蘭，頭城五漁鐵】","d":"2023-11-16","dur":981,"v":53647,"l":1097,"c":92,"u":"https://www.youtube.com/watch?v=RkgFjyVelh4"},{"id":"MBek0y2NlPo","t":"都被華人領養，29年後緣分讓他們相遇","d":"2023-11-13","dur":676,"v":488752,"l":6409,"c":422,"u":"https://www.youtube.com/watch?v=MBek0y2NlPo"},{"id":"U0OFmkQtt1A","t":"【怡保印度街】5個我們不懂的印度文化😨！！  @DouDou.Sensei","d":"2023-11-09","dur":935,"v":300823,"l":4042,"c":150,"u":"https://www.youtube.com/watch?v=U0OFmkQtt1A"},{"id":"toG0tmh2sqs","t":"被親身家人拋棄了29年，意外發現是人口販賣  @DouDou.Sensei","d":"2023-11-06","dur":1425,"v":978758,"l":14594,"c":615,"u":"https://www.youtube.com/watch?v=toG0tmh2sqs"},{"id":"zgj3Zzowg_k","t":"29歲才發現自己被領養 @DouDou.Sensei","d":"2023-11-02","dur":1126,"v":385950,"l":6990,"c":354,"u":"https://www.youtube.com/watch?v=zgj3Zzowg_k"},{"id":"omoHE_ygYlo","t":"18歲中國女學生，在🇲🇾看透大馬種族問題","d":"2023-10-30","dur":1018,"v":73879,"l":1652,"c":445,"u":"https://www.youtube.com/watch?v=omoHE_ygYlo"},{"id":"n1gc_C_-4lc","t":"不會中文被欺負，友族同胞的無奈😭","d":"2023-10-19","dur":949,"v":55928,"l":1112,"c":148,"u":"https://www.youtube.com/watch?v=n1gc_C_-4lc"},{"id":"xLK8X9_lUiw","t":"修眉毛竟然是haram？馬來人對整形的看法","d":"2023-10-09","dur":996,"v":79380,"l":1415,"c":128,"u":"https://www.youtube.com/watch?v=xLK8X9_lUiw"},{"id":"gq6CmqdL8Bs","t":"女生需要燒內褲拜拜！？印度女生的秘密！","d":"2023-10-02","dur":941,"v":106511,"l":2138,"c":153,"u":"https://www.youtube.com/watch?v=gq6CmqdL8Bs"},{"id":"NFfUPYhxMsw","t":"🇲🇾大馬人留台灣46年不離開，只憑這一句話...","d":"2023-09-27","dur":1191,"v":67570,"l":1647,"c":104,"u":"https://www.youtube.com/watch?v=NFfUPYhxMsw"},{"id":"r6YNDh2Ja3Y","t":"馬來人最真實的想法，他們真的這樣想嗎！？（隨時下架！）","d":"2023-09-26","dur":987,"v":280878,"l":4972,"c":561,"u":"https://www.youtube.com/watch?v=r6YNDh2Ja3Y"},{"id":"hXLXZvJ_l-Y","t":"台灣節目上教大家【WALAO】（韓國人超愛講🤩）","d":"2023-09-20","dur":742,"v":56082,"l":1661,"c":55,"u":"https://www.youtube.com/watch?v=hXLXZvJ_l-Y"},{"id":"ozhbapqHHAg","t":"偷偷談戀愛，種族關係得不到家人認同😭😭","d":"2023-09-18","dur":825,"v":279856,"l":4613,"c":248,"u":"https://www.youtube.com/watch?v=ozhbapqHHAg"},{"id":"F5RReVmnKB8","t":"在台灣卻不放棄教育大馬文化！！兩個小孩都愛上大馬😍😍😍 @soyaplan","d":"2023-09-13","dur":1683,"v":132186,"l":2308,"c":110,"u":"https://www.youtube.com/watch?v=F5RReVmnKB8"},{"id":"A4OsdqdPaos","t":"大馬人才外流，在台灣待了20年，原因很感動😭【國慶日特輯EP3】  ​⁠@soyaplan","d":"2023-09-06","dur":1583,"v":117427,"l":2502,"c":115,"u":"https://www.youtube.com/watch?v=A4OsdqdPaos"},{"id":"sylcNZMIwI8","t":"在台灣連續13天尋找超特別大馬人，🇲🇾🇲🇾送給全國人民的祝福【國慶日特輯EP1】 @soyaplan","d":"2023-08-30","dur":1270,"v":178333,"l":3409,"c":219,"u":"https://www.youtube.com/watch?v=sylcNZMIwI8"},{"id":"mhCM06omvZs","t":"種族之間不敢玩的遊戲😱 【國慶日特輯】","d":"2023-08-28","dur":934,"v":74561,"l":2061,"c":55,"u":"https://www.youtube.com/watch?v=mhCM06omvZs"},{"id":"JJLvwfgZCVQ","t":"馬來人很常下降頭？（內有驅魔畫面）","d":"2023-08-21","dur":820,"v":236413,"l":4368,"c":228,"u":"https://www.youtube.com/watch?v=JJLvwfgZCVQ"},{"id":"WkeVpIR-W3c","t":"為何馬來人必須清洗衛生棉才能丟，馬來鬼也會有性慾😨！","d":"2023-08-14","dur":853,"v":250487,"l":3845,"c":198,"u":"https://www.youtube.com/watch?v=WkeVpIR-W3c"},{"id":"OJhFYoiylYI","t":"後悔也需要往前走，馬來人不接受他😢😢！","d":"2023-08-10","dur":968,"v":61411,"l":982,"c":248,"u":"https://www.youtube.com/watch?v=OJhFYoiylYI"},{"id":"cyex-l8GIVY","t":"🇲🇾最狂愛宗教的男人！ Feat 道教，伊斯蘭教，基督教，佛教","d":"2023-08-07","dur":986,"v":56675,"l":1033,"c":315,"u":"https://www.youtube.com/watch?v=cyex-l8GIVY"},{"id":"YIh4oromzIo","t":"親身經歷了“童婚” 😢😢 …","d":"2023-07-31","dur":842,"v":98698,"l":2034,"c":305,"u":"https://www.youtube.com/watch?v=YIh4oromzIo"},{"id":"2H6j0C9bMys","t":"因為膚色分手了？！（🇲🇾華人必看）","d":"2023-07-24","dur":1024,"v":166452,"l":3484,"c":567,"u":"https://www.youtube.com/watch?v=2H6j0C9bMys"},{"id":"qbXJGm-4D5o","t":"華人父母生出來才發現是印度人？！Ft @DouDou.Sensei   試管嬰兒 Test-tube baby","d":"2023-07-20","dur":979,"v":731190,"l":7856,"c":623,"u":"https://www.youtube.com/watch?v=qbXJGm-4D5o"},{"id":"q3jZYIWLUF8","t":"🇲🇾66小時比賽，大馬人贏了😭😭（內有得獎作品）","d":"2023-07-19","dur":731,"v":29514,"l":1281,"c":97,"u":"https://www.youtube.com/watch?v=q3jZYIWLUF8"},{"id":"-04s2cIOGRo","t":"重大宣布：關於三大種族系列。","d":"2023-07-17","dur":725,"v":89002,"l":3041,"c":318,"u":"https://www.youtube.com/watch?v=-04s2cIOGRo"},{"id":"ARneCWtsMIE","t":"後悔又能怎麼辦，超催淚😭😭","d":"2023-07-13","dur":651,"v":156309,"l":2606,"c":579,"u":"https://www.youtube.com/watch?v=ARneCWtsMIE"},{"id":"9EUVtyol3Xg","t":"🇲🇾華人自願皈依穆斯林？WHY","d":"2023-07-10","dur":1017,"v":137758,"l":2222,"c":478,"u":"https://www.youtube.com/watch?v=9EUVtyol3Xg"},{"id":"aRatv9Rja0M","t":"🇲🇾華人不愛國...？","d":"2023-07-06","dur":1036,"v":56456,"l":1431,"c":435,"u":"https://www.youtube.com/watch?v=aRatv9Rja0M"},{"id":"3tojS0lv0Uk","t":"馬來人spm後想結婚？戀愛思維跟華人大不同！","d":"2023-07-03","dur":1062,"v":79274,"l":1773,"c":265,"u":"https://www.youtube.com/watch?v=3tojS0lv0Uk"},{"id":"dGChYH9TMlI","t":"🇲🇾華人百萬網紅，粉絲全是馬來人，原因竟然是...","d":"2023-06-26","dur":1426,"v":202136,"l":3347,"c":411,"u":"https://www.youtube.com/watch?v=dGChYH9TMlI"},{"id":"VqRoL21YE6I","t":"13歲被安排跟舅舅結婚？！印度的相親文化嚇死人！","d":"2023-06-22","dur":1221,"v":310449,"l":5801,"c":359,"u":"https://www.youtube.com/watch?v=VqRoL21YE6I"},{"id":"hGy7QSjAPqU","t":"搭訕越南老師，請他吃馬來西亞餐，不停稱讚！❤️","d":"2023-06-19","dur":750,"v":70792,"l":1605,"c":144,"u":"https://www.youtube.com/watch?v=hGy7QSjAPqU"},{"id":"031wjdwJklc","t":"伊班人10的秘密，🇲🇾真正的原始的生活！","d":"2023-06-05","dur":962,"v":137736,"l":6987,"c":500,"u":"https://www.youtube.com/watch?v=031wjdwJklc"},{"id":"FL5QOaLd49k","t":"🇲🇾進伊斯蘭教就被華人霸凌，為何華人無法接受！？","d":"2023-05-30","dur":881,"v":74308,"l":1959,"c":913,"u":"https://www.youtube.com/watch?v=FL5QOaLd49k"},{"id":"qJiaYqE-uSI","t":"堅持讓孩子學習4個華人文化","d":"2023-05-16","dur":1289,"v":96513,"l":2044,"c":885,"u":"https://www.youtube.com/watch?v=qJiaYqE-uSI"},{"id":"HJzJHhv7D8Q","t":"馬來老公消失1年，最後發現竟然有二老婆！？","d":"2023-05-11","dur":1268,"v":112687,"l":2372,"c":361,"u":"https://www.youtube.com/watch?v=HJzJHhv7D8Q"},{"id":"LBZVInZAt6E","t":"13年前被騙，被迫成為華裔穆斯林","d":"2023-05-08","dur":1231,"v":195490,"l":3203,"c":958,"u":"https://www.youtube.com/watch?v=LBZVInZAt6E"},{"id":"h3Z4Q1EnfJ4","t":"台灣最紅的大馬正妹🇲🇾！@janie153","d":"2023-05-03","dur":847,"v":55708,"l":1113,"c":158,"u":"https://www.youtube.com/watch?v=h3Z4Q1EnfJ4"},{"id":"f2-QDGnKS04","t":"馬來人要先結婚，才可以開始談戀愛【更了解馬來人】","d":"2023-04-25","dur":702,"v":48739,"l":1107,"c":242,"u":"https://www.youtube.com/watch?v=f2-QDGnKS04"},{"id":"zZ2An1REiQc","t":"爸爸生命倒數10年，我又能做什麼呢","d":"2023-04-19","dur":820,"v":53951,"l":1330,"c":70,"u":"https://www.youtube.com/watch?v=zZ2An1REiQc"},{"id":"JZCNnURf8rA","t":"馬來人的10個秘密！！誤吃豬肉怎麼辦？【更了解馬來人】","d":"2023-04-11","dur":1133,"v":226205,"l":4055,"c":451,"u":"https://www.youtube.com/watch?v=JZCNnURf8rA"},{"id":"V8Wx08VuBt4","t":"香港人太愛馬來西亞，愛到變成馬來人！！【更認識馬來人】 @DiDa324","d":"2023-04-06","dur":784,"v":44852,"l":1182,"c":142,"u":"https://www.youtube.com/watch?v=V8Wx08VuBt4"},{"id":"-M-Pde-5CjI","t":"華人美女勾引印度人？！我跟美女之間二選一，印度人會怎麽做？ 【三大種族Prank】","d":"2023-04-03","dur":790,"v":142373,"l":1139,"c":27,"u":"https://www.youtube.com/watch?v=-M-Pde-5CjI"},{"id":"20IlFOicU5c","t":"🇲🇾合法一夫多妻面臨的問題！大老婆慘痛經驗分享😨","d":"2023-03-28","dur":1032,"v":437305,"l":5696,"c":1000,"u":"https://www.youtube.com/watch?v=20IlFOicU5c"},{"id":"mltydbDiZxY","t":"【體驗Puasa】Respect 馬來人的三大原因！不能喝水到底多痛苦...😭😭 @soyaplan  @superawesome520  @DiDa324","d":"2023-03-23","dur":1288,"v":108325,"l":2408,"c":137,"u":"https://www.youtube.com/watch?v=mltydbDiZxY"},{"id":"2aj7pwlQlPE","t":"【華人都誤會了】Puasa時必須注意什麼？！馬來人用中文提醒你！！","d":"2023-03-21","dur":1539,"v":223655,"l":4965,"c":298,"u":"https://www.youtube.com/watch?v=2aj7pwlQlPE"},{"id":"4VEL9ogiv0g","t":"【🇹🇼原住民VS🇲🇾馬來人】堅決不喝酒，還可以成為朋友？","d":"2023-03-16","dur":898,"v":36228,"l":1228,"c":125,"u":"https://www.youtube.com/watch?v=4VEL9ogiv0g"},{"id":"_O2V1C85E68","t":"三大種族對同志🌈的看法？🇲🇾對同志友善嗎？","d":"2023-03-14","dur":640,"v":182004,"l":4054,"c":425,"u":"https://www.youtube.com/watch?v=_O2V1C85E68"},{"id":"VzVdE0-17pQ","t":"馬來人的禁忌！碰豬，狗後該怎麼辦！【更理解馬來人EP1】","d":"2023-03-09","dur":1005,"v":66485,"l":1526,"c":139,"u":"https://www.youtube.com/watch?v=VzVdE0-17pQ"},{"id":"zxpwtKDPzTE","t":"🇲🇾馬來人挑戰在台灣念大學，結果...","d":"2023-02-28","dur":742,"v":35518,"l":904,"c":57,"u":"https://www.youtube.com/watch?v=zxpwtKDPzTE"},{"id":"HAkHfVch1lI","t":"發現到有遺傳病。","d":"2023-02-22","dur":658,"v":25198,"l":472,"c":15,"u":"https://www.youtube.com/watch?v=HAkHfVch1lI"},{"id":"ncyRE4cThhg","t":"【敏感話題】Bumiputera被保護，少數養大部分的人？㊙️㊙️","d":"2023-02-16","dur":673,"v":39070,"l":900,"c":154,"u":"https://www.youtube.com/watch?v=ncyRE4cThhg"},{"id":"XRB4oveFKyo","t":"🇲🇾大馬元宵節要相親！？😘😘 Ft Skipper & Gembox","d":"2023-02-13","dur":571,"v":36628,"l":607,"c":45,"u":"https://www.youtube.com/watch?v=XRB4oveFKyo"},{"id":"MYRqpMshp3U","t":"刺穿舌頭都不痛！🇲🇾印度神聖節日【大寶森節黑風洞 Thaipusam Batu Cave】","d":"2023-02-08","dur":718,"v":117409,"l":1802,"c":79,"u":"https://www.youtube.com/watch?v=MYRqpMshp3U"},{"id":"KCu8vKnnXw4","t":"🇲🇾華人趕回中國，馬來人怎麼想？","d":"2023-02-02","dur":646,"v":65770,"l":1690,"c":238,"u":"https://www.youtube.com/watch?v=KCu8vKnnXw4"},{"id":"stbcQn6yBqM","t":"印度人第一次撈生，超級興奮！！","d":"2023-01-31","dur":602,"v":49479,"l":1415,"c":81,"u":"https://www.youtube.com/watch?v=stbcQn6yBqM"},{"id":"xPc-P4xWi9E","t":"給爸媽驚喜，已三年沒見面【笑到流淚】","d":"2023-01-25","dur":744,"v":104563,"l":1721,"c":85,"u":"https://www.youtube.com/watch?v=xPc-P4xWi9E"},{"id":"ZAK5Vb4pb2o","t":"華人紅包最大，印度人超羨慕！！","d":"2023-01-21","dur":865,"v":107125,"l":2151,"c":110,"u":"https://www.youtube.com/watch?v=ZAK5Vb4pb2o"},{"id":"tWRrY7Fdm5E","t":"住台灣8年後，對大馬新年更熱愛❤️","d":"2023-01-19","dur":377,"v":18595,"l":544,"c":25,"u":"https://www.youtube.com/watch?v=tWRrY7Fdm5E"},{"id":"l-LPPSYtmxo","t":"送街友吃剩火鍋？我們送街友100份肉骨茶！","d":"2023-01-17","dur":432,"v":36454,"l":1229,"c":103,"u":"https://www.youtube.com/watch?v=l-LPPSYtmxo"},{"id":"ddKjhNhTcvo","t":"馬來人並非我說的那麼好，除非…","d":"2023-01-16","dur":464,"v":35617,"l":1230,"c":176,"u":"https://www.youtube.com/watch?v=ddKjhNhTcvo"},{"id":"S_dnAXSGpIs","t":"馬來社群很有名的豪宅度假村， 一晚 Rm1600","d":"2023-01-12","dur":717,"v":32207,"l":897,"c":68,"u":"https://www.youtube.com/watch?v=S_dnAXSGpIs"},{"id":"Gc-9i_-tjEQ","t":"吉蘭丹旅遊，意外聽到一些秘密🤫","d":"2023-01-10","dur":978,"v":144657,"l":3594,"c":319,"u":"https://www.youtube.com/watch?v=Gc-9i_-tjEQ"},{"id":"_6yCyVmzuN8","t":"一致認同種族問題是【政府的錯！】","d":"2023-01-05","dur":939,"v":86952,"l":2308,"c":336,"u":"https://www.youtube.com/watch?v=_6yCyVmzuN8"},{"id":"VNQAHnMykG4","t":"🇲🇾被印度家庭感動，看完想家了😢（一定要看到最後）","d":"2023-01-03","dur":1087,"v":55850,"l":2256,"c":120,"u":"https://www.youtube.com/watch?v=VNQAHnMykG4"},{"id":"J_Ml1YFCh6U","t":"印度話：【圓的不能拿，拿了會爆炸】原來是有意思的！！","d":"2022-12-29","dur":826,"v":159899,"l":3211,"c":363,"u":"https://www.youtube.com/watch?v=J_Ml1YFCh6U"},{"id":"eu-XbC0Z62c","t":"帶馬來人在台灣泡溫泉！ muslim in hot spring","d":"2022-12-27","dur":1197,"v":88908,"l":1653,"c":150,"u":"https://www.youtube.com/watch?v=eu-XbC0Z62c"},{"id":"ggOmFMSpBOk","t":"吉蘭丹太好玩了吧😍😍太誇張了！！！","d":"2022-12-22","dur":1004,"v":110823,"l":1920,"c":184,"u":"https://www.youtube.com/watch?v=ggOmFMSpBOk"},{"id":"b3h9Y9-EIVI","t":"華人女友比較小氣？三大種族交往經驗！","d":"2022-12-19","dur":433,"v":45727,"l":1080,"c":62,"u":"https://www.youtube.com/watch?v=b3h9Y9-EIVI"},{"id":"8jdk0qsxQCk","t":"揭曉馬來女生包頭的秘密！！","d":"2022-12-15","dur":457,"v":219359,"l":3928,"c":311,"u":"https://www.youtube.com/watch?v=8jdk0qsxQCk"},{"id":"jxLtrCVZ2Ds","t":"🇲🇾印度人大力推薦學習華人做生意！！！","d":"2022-12-13","dur":685,"v":49666,"l":1068,"c":91,"u":"https://www.youtube.com/watch?v=jxLtrCVZ2Ds"},{"id":"yDVbWRG7b_0","t":"吉蘭丹跟想像很不一樣，一家人大開眼界！！","d":"2022-12-12","dur":794,"v":118884,"l":2246,"c":237,"u":"https://www.youtube.com/watch?v=yDVbWRG7b_0"},{"id":"npNuam9sSec","t":"馬來人/印度人跟華人交往的經驗❤️❤️ Malay Indian , couple with Chinese","d":"2022-12-08","dur":517,"v":113490,"l":1854,"c":91,"u":"https://www.youtube.com/watch?v=npNuam9sSec"},{"id":"9eXNoj836C8","t":"原來不只是華人這樣！！！馬來人，印度人也....","d":"2022-12-06","dur":541,"v":64315,"l":1591,"c":122,"u":"https://www.youtube.com/watch?v=9eXNoj836C8"},{"id":"YBk8M3EJ29c","t":"吉蘭丹走去泰國，邊境超多警察🆘😨","d":"2022-12-04","dur":845,"v":113173,"l":2001,"c":133,"u":"https://www.youtube.com/watch?v=YBk8M3EJ29c"},{"id":"xDaSc4vH5Dk","t":"各族戳破彼此不能說的秘密😱😱","d":"2022-12-01","dur":597,"v":59619,"l":1241,"c":82,"u":"https://www.youtube.com/watch?v=xDaSc4vH5Dk"},{"id":"4dco17xwxcs","t":"🇲🇾吉蘭丹，登嘉樓Road Trip🚗🚗","d":"2022-11-28","dur":782,"v":231027,"l":4865,"c":455,"u":"https://www.youtube.com/watch?v=4dco17xwxcs"},{"id":"Qv-q8ZCD4vE","t":"華小一直被老師打！？","d":"2022-11-24","dur":678,"v":70700,"l":1648,"c":107,"u":"https://www.youtube.com/watch?v=Qv-q8ZCD4vE"},{"id":"n8IKrbGNidU","t":"🇲🇾馬來人說中文獲得更多機會！！","d":"2022-11-21","dur":445,"v":179490,"l":2490,"c":257,"u":"https://www.youtube.com/watch?v=n8IKrbGNidU"},{"id":"BHagHQ06BCY","t":"我投票了！！帶著1861人希望回到馬來西亞！✈️✈️","d":"2022-11-18","dur":785,"v":217704,"l":9899,"c":831,"u":"https://www.youtube.com/watch?v=BHagHQ06BCY"},{"id":"Z8FSl8dqq-M","t":"在台灣被罵走狗？！參加選舉造勢遇到的事情","d":"2022-11-15","dur":702,"v":54307,"l":987,"c":238,"u":"https://www.youtube.com/watch?v=Z8FSl8dqq-M"},{"id":"4Yp71sESiV4","t":"華校學中文之路坎坷😭！","d":"2022-11-10","dur":696,"v":209491,"l":3500,"c":199,"u":"https://www.youtube.com/watch?v=4Yp71sESiV4"},{"id":"hy8yQFhVdXo","t":"超級星光大道12年後，放棄音樂夢了嗎？ Ft 陳美嬌","d":"2022-11-03","dur":622,"v":220407,"l":5918,"c":273,"u":"https://www.youtube.com/watch?v=hy8yQFhVdXo"},{"id":"B_9RfV7yx6w","t":"討厭自己黑皮膚，不想成為印度人 Ft 陳美嬌","d":"2022-10-31","dur":668,"v":190388,"l":3163,"c":605,"u":"https://www.youtube.com/watch?v=B_9RfV7yx6w"},{"id":"VYzgR4_utik","t":"32年都不想看親生父母的原因。 Ft 陳美嬌","d":"2022-10-27","dur":589,"v":387793,"l":5261,"c":404,"u":"https://www.youtube.com/watch?v=VYzgR4_utik"},{"id":"9SzTrRGVWjU","t":"🇲🇾整天體驗當印度人！Keling謎題終於揭開😨 Ft 小印度 Brickfield Little India @SifuKairesh  @soyaplan  @superawesome520","d":"2022-10-25","dur":1136,"v":252410,"l":4679,"c":440,"u":"https://www.youtube.com/watch?v=9SzTrRGVWjU"},{"id":"BiAiWIJRmRg","t":"🇲🇾印度人用中文告訴你！！Deepavali屠妖節在幹嘛！？@SifuKairesh","d":"2022-10-20","dur":803,"v":280164,"l":7708,"c":383,"u":"https://www.youtube.com/watch?v=BiAiWIJRmRg"},{"id":"oeSY8CfGHYU","t":"🇲🇾吉隆坡民主自由大解放？！在台8年馬來西亞人返鄉大吃一驚😨！@soyaplan","d":"2022-10-11","dur":846,"v":71477,"l":1273,"c":79,"u":"https://www.youtube.com/watch?v=oeSY8CfGHYU"},{"id":"d7UoIVqUUt0","t":"🇲🇾印度人說流利廣東話，嚇死香港人！！  @SifuKairesh  @DiDa324","d":"2022-09-27","dur":753,"v":607421,"l":9712,"c":551,"u":"https://www.youtube.com/watch?v=d7UoIVqUUt0"},{"id":"lgJXcKIyqh4","t":"三大種族批評自己的種族！🤬（5/5）","d":"2022-09-17","dur":739,"v":123284,"l":3105,"c":292,"u":"https://www.youtube.com/watch?v=lgJXcKIyqh4"},{"id":"dwjSdgSbBm8","t":"扮成女生回馬來西亞🇲🇾！！媽媽在機場嚇到又跳舞又揍我😭😭😭（超感動）","d":"2022-09-12","dur":606,"v":39949,"l":986,"c":86,"u":"https://www.youtube.com/watch?v=dwjSdgSbBm8"},{"id":"qy3syz8M5aI","t":"🇲🇾大馬人在台灣學中文...結果！（4/5）","d":"2022-09-08","dur":442,"v":34862,"l":1049,"c":177,"u":"https://www.youtube.com/watch?v=qy3syz8M5aI"},{"id":"iy--NaccGOE","t":"🇲🇾馬來西亞人委屈了😢台灣如果要國際化必須學！【🇲🇾國慶日特輯】（3/5）","d":"2022-09-06","dur":756,"v":44713,"l":1423,"c":676,"u":"https://www.youtube.com/watch?v=iy--NaccGOE"},{"id":"3ybA4MBuez0","t":"🇲🇾馬來人常在台灣被問是否排華，對此直接反擊！！（2/5）","d":"2022-09-01","dur":651,"v":75705,"l":1760,"c":209,"u":"https://www.youtube.com/watch?v=3ybA4MBuez0"},{"id":"tOy2eJsbVJE","t":"🇲🇾三大種族團結起來！台灣完成艱難挑戰！（超級感動😭）Hari Merdeka","d":"2022-08-29","dur":848,"v":44984,"l":2231,"c":262,"u":"https://www.youtube.com/watch?v=tOy2eJsbVJE"},{"id":"dJ0_X0jzQIQ","t":"馬來西亞警察沒做事？！馬來人說出原因了！【🇲🇾國慶日特輯】（1/5）","d":"2022-08-25","dur":783,"v":118402,"l":2942,"c":327,"u":"https://www.youtube.com/watch?v=dJ0_X0jzQIQ"},{"id":"TLda01J5Az8","t":"台灣解封必體驗！推薦大馬人去露營⛺️【台灣拉拉山】","d":"2022-08-23","dur":536,"v":6062,"l":224,"c":13,"u":"https://www.youtube.com/watch?v=TLda01J5Az8"},{"id":"9VLp0ObRAxc","t":"台灣解封了！！推薦大馬來衝浪！👙辣妹超多🤫🤫","d":"2022-08-09","dur":655,"v":10851,"l":292,"c":22,"u":"https://www.youtube.com/watch?v=9VLp0ObRAxc"},{"id":"ii1Yqt8SvhQ","t":"🇲🇾馬來人在台灣被騷擾😭😭最後患上憂鬱症...（最後獲得正義）","d":"2022-08-04","dur":758,"v":84985,"l":2206,"c":350,"u":"https://www.youtube.com/watch?v=ii1Yqt8SvhQ"},{"id":"MkhBuKLIkNI","t":"🇲🇾馬來人超級愛台灣！（但還是有被歧視經驗） @AdibahAdammi","d":"2022-07-25","dur":770,"v":119137,"l":2633,"c":252,"u":"https://www.youtube.com/watch?v=MkhBuKLIkNI"},{"id":"J3SsIZoBXB0","t":"香港女孩超愛馬來西亞！！刻板印象是什麼？想直接移民去🇲🇾？！？ @DiDa324","d":"2022-07-12","dur":800,"v":91170,"l":1500,"c":143,"u":"https://www.youtube.com/watch?v=J3SsIZoBXB0"},{"id":"CqA_eJ2sP10","t":"🇲🇾大馬朋友們！！準備買好機票來台灣玩","d":"2022-06-27","dur":804,"v":38991,"l":940,"c":142,"u":"https://www.youtube.com/watch?v=CqA_eJ2sP10"},{"id":"RIZLzCFIVzk","t":"台灣客家受威脅….🇲🇾大馬人對台灣下挑戰書！！ @DiDa324","d":"2022-06-20","dur":860,"v":34847,"l":1041,"c":166,"u":"https://www.youtube.com/watch?v=RIZLzCFIVzk"},{"id":"oA1cYDLUowg","t":"忍痛斷捨離珍寶...😭😭 Ft 旋轉拍賣","d":"2022-06-14","dur":679,"v":28998,"l":498,"c":89,"u":"https://www.youtube.com/watch?v=oA1cYDLUowg"},{"id":"_F8RkkdZc5E","t":"吃榴蓮會吐是DNA問題？！這兩個馬來西亞人怎麼了！？","d":"2022-06-06","dur":777,"v":50387,"l":1032,"c":198,"u":"https://www.youtube.com/watch?v=_F8RkkdZc5E"},{"id":"4mU9SqBmpAU","t":"回台灣前必買的馬來西亞超市好物！！","d":"2022-04-25","dur":483,"v":81316,"l":1372,"c":74,"u":"https://www.youtube.com/watch?v=4mU9SqBmpAU"},{"id":"HgLQ0E_txwI","t":"台灣找不到！！全村男女老少都會客家話？！Ft. 知知港 TI TI KOK","d":"2022-04-18","dur":719,"v":144511,"l":2913,"c":410,"u":"https://www.youtube.com/watch?v=HgLQ0E_txwI"},{"id":"s4_i0RhWzfk","t":"爸媽超級開心！！🇲🇾豪華露營初體驗 Ft. The Hooton Retreat","d":"2022-03-28","dur":893,"v":164167,"l":3447,"c":93,"u":"https://www.youtube.com/watch?v=s4_i0RhWzfk"},{"id":"C1-rywdTvJA","t":"馬來西亞30年老家改造變成智慧型家！！","d":"2022-03-23","dur":868,"v":61757,"l":1574,"c":86,"u":"https://www.youtube.com/watch?v=C1-rywdTvJA"},{"id":"XSwiK5Bne7w","t":"雲頂變太多了吧？！根本是世界級旅遊聖地，可惜沒時間玩","d":"2022-03-14","dur":624,"v":64793,"l":1366,"c":126,"u":"https://www.youtube.com/watch?v=XSwiK5Bne7w"},{"id":"QRAp3MQvGgA","t":"台灣食物飛到國外，還正宗嗎？！麻油雞味道竟然完全不一樣！！","d":"2022-03-07","dur":732,"v":88969,"l":2291,"c":200,"u":"https://www.youtube.com/watch?v=QRAp3MQvGgA"},{"id":"zfv_Amv4aww","t":"媽媽等了38年...！爸媽的浪漫情人節驚喜❤️","d":"2022-02-15","dur":872,"v":56691,"l":2782,"c":118,"u":"https://www.youtube.com/watch?v=zfv_Amv4aww"},{"id":"cdtmQNy14sg","t":"在大馬體驗台灣style過年？！把刮刮樂當紅包，最大紅包有RM300,000?！","d":"2022-02-09","dur":582,"v":47605,"l":1194,"c":48,"u":"https://www.youtube.com/watch?v=cdtmQNy14sg"},{"id":"laqNTkq0r9M","t":"🇲🇾年初一唐人街沒人？！爸爸揭露買狗肉的秘密！！","d":"2022-02-04","dur":842,"v":85349,"l":2161,"c":385,"u":"https://www.youtube.com/watch?v=laqNTkq0r9M"},{"id":"O8aNPc6OTbU","t":"爸爸履行當初的承諾，除夕夜在全家前敞開心房！！","d":"2022-02-02","dur":852,"v":148965,"l":6879,"c":189,"u":"https://www.youtube.com/watch?v=O8aNPc6OTbU"},{"id":"pYEiL0mY7rQ","t":"吉隆坡竟然有這種地方！20年都不知道！！","d":"2022-01-31","dur":770,"v":65573,"l":1708,"c":342,"u":"https://www.youtube.com/watch?v=pYEiL0mY7rQ"},{"id":"oz7chJH_VJ8","t":"🇲🇾大馬防疫值得被學習，與病毒共存的方法","d":"2022-01-30","dur":818,"v":143723,"l":2669,"c":386,"u":"https://www.youtube.com/watch?v=oz7chJH_VJ8"},{"id":"SYXCeVvuAMw","t":"終於找到胖子變瘦辦法！！【新年新希望勵志篇】@superawesome520   @mmg0907-p4h  @Gaining1106​","d":"2022-01-27","dur":765,"v":15681,"l":399,"c":15,"u":"https://www.youtube.com/watch?v=SYXCeVvuAMw"},{"id":"N97_8Vc43ss","t":"醫生緊急到現場，🇲🇾隔離7天意外發生....","d":"2022-01-23","dur":892,"v":171439,"l":2938,"c":165,"u":"https://www.youtube.com/watch?v=N97_8Vc43ss"},{"id":"RfYaqJSRJkA","t":"🇲🇾偷偷回國給家人驚喜！兩年不見，直接流淚😭😭","d":"2022-01-18","dur":703,"v":380147,"l":10672,"c":648,"u":"https://www.youtube.com/watch?v=RfYaqJSRJkA"},{"id":"NAvl1i8eAN8","t":"28歲不買房，我選擇投資在...【內有洋蔥】","d":"2022-01-11","dur":796,"v":40737,"l":823,"c":38,"u":"https://www.youtube.com/watch?v=NAvl1i8eAN8"},{"id":"5qxd9Hxi2Aw","t":"每天上班乏味的你必看！！【新年新希望勵志篇】 @superawesome520   @mmg0907-p4h  @Gaining1106","d":"2022-01-08","dur":632,"v":13259,"l":351,"c":19,"u":"https://www.youtube.com/watch?v=5qxd9Hxi2Aw"},{"id":"q5wiQMa7k9U","t":"男人在社會的壓力太大，釋放出來吧！！！【2021年學到的5件事】 @superawesome520  @mmg0907-p4h @Gaining1106","d":"2021-12-30","dur":813,"v":21765,"l":495,"c":38,"u":"https://www.youtube.com/watch?v=q5wiQMa7k9U"},{"id":"huRSD8tEixI","t":"飛過來台灣賣，會貴多少呢？","d":"2021-12-16","dur":824,"v":86857,"l":1675,"c":158,"u":"https://www.youtube.com/watch?v=huRSD8tEixI"},{"id":"P3NVr7mxzUM","t":"台灣竟然有Timah？！世界最有爭議威士忌 @superawesome520  @mmg0907-p4h","d":"2021-12-06","dur":949,"v":33378,"l":947,"c":97,"u":"https://www.youtube.com/watch?v=P3NVr7mxzUM"},{"id":"mx7HbpMUhB4","t":"【東西北馬PK】看到華人卻統一說英文？沙巴，吉打不解！ @soyaplan","d":"2021-11-25","dur":475,"v":34486,"l":877,"c":176,"u":"https://www.youtube.com/watch?v=mx7HbpMUhB4"},{"id":"h1DaKqLJcn0","t":"【東西北馬PK】旅行可以開車出國！！新加坡，泰國，汶萊不是問題！ @soyaplan","d":"2021-11-22","dur":731,"v":37896,"l":859,"c":129,"u":"https://www.youtube.com/watch?v=h1DaKqLJcn0"},{"id":"b2jnBKYjwkM","t":"【東西北馬PK】小孩都愛被虐？！處處是打人遊戲😨  @soyaplan","d":"2021-11-19","dur":687,"v":30074,"l":765,"c":166,"u":"https://www.youtube.com/watch?v=b2jnBKYjwkM"},{"id":"aTInaUl_tMI","t":"【東西北馬PK】沙巴的食物名字差很多？！西馬人嚇死！@soyaplan","d":"2021-11-15","dur":682,"v":46043,"l":1084,"c":280,"u":"https://www.youtube.com/watch?v=aTInaUl_tMI"},{"id":"I_Fx1aWlzVo","t":"在台灣網購馬來西亞泡麵，被詐騙😨","d":"2021-11-09","dur":620,"v":45672,"l":1182,"c":193,"u":"https://www.youtube.com/watch?v=I_Fx1aWlzVo"},{"id":"fsbJ8RVWq6U","t":"【東西北馬PK】吉打物價超便宜？！物價大PK   @soyaplan","d":"2021-11-04","dur":523,"v":45187,"l":1129,"c":326,"u":"https://www.youtube.com/watch?v=fsbJ8RVWq6U"},{"id":"PpNeKo2MJPs","t":"【東西北馬PK】吉打名人出乎預料！！你一定沒想到！ @soyaplan   @jesslyn_99","d":"2021-11-02","dur":690,"v":56456,"l":1274,"c":318,"u":"https://www.youtube.com/watch?v=PpNeKo2MJPs"},{"id":"aD_WD0WxZC0","t":"臺灣嬰兒店意外超好逛！根本遊樂園！！ @mmg0907-p4h  @superawesome520","d":"2021-10-07","dur":1163,"v":34429,"l":1027,"c":41,"u":"https://www.youtube.com/watch?v=aD_WD0WxZC0"},{"id":"QZk1KfUifHY","t":"台灣已經解封了（幾乎）！","d":"2021-10-05","dur":669,"v":47997,"l":1703,"c":321,"u":"https://www.youtube.com/watch?v=QZk1KfUifHY"},{"id":"ibCBZI1DrMI","t":"發現客家話傳承面臨危機！","d":"2021-09-20","dur":891,"v":35636,"l":1135,"c":171,"u":"https://www.youtube.com/watch?v=ibCBZI1DrMI"},{"id":"NZErb2wyRiM","t":"馬來文不好 = 不愛國？？【國慶日特別企劃】@soyaplan","d":"2021-09-16","dur":825,"v":45019,"l":1461,"c":330,"u":"https://www.youtube.com/watch?v=NZErb2wyRiM"},{"id":"hvaJWUP8Jc8","t":"這期間要相聚真的難😢","d":"2021-09-13","dur":945,"v":35454,"l":1312,"c":45,"u":"https://www.youtube.com/watch?v=hvaJWUP8Jc8"},{"id":"evIdP8kkYiA","t":"【九份老街，平溪】人潮前所未有驚人！","d":"2021-09-09","dur":680,"v":23700,"l":652,"c":43,"u":"https://www.youtube.com/watch?v=evIdP8kkYiA"},{"id":"r0qErJcNZak","t":"與電視藝人有代溝！連愛莉莎莎，YBB都不認識！！ @HeroTCX  @soyaplan  @superawesome520","d":"2021-09-06","dur":955,"v":63138,"l":1596,"c":130,"u":"https://www.youtube.com/watch?v=r0qErJcNZak"},{"id":"6tYu_ms2D-U","t":"大馬藝人的心酸，台灣發展被歧視！？ 【🇲🇾國慶日快樂】@HeroTCX  @soyaplan","d":"2021-08-30","dur":936,"v":68111,"l":2302,"c":300,"u":"https://www.youtube.com/watch?v=6tYu_ms2D-U"},{"id":"L-zMHuDWMEE","t":"台灣疫苗超缺😨！大馬遠遠超前！","d":"2021-08-25","dur":687,"v":22331,"l":724,"c":158,"u":"https://www.youtube.com/watch?v=L-zMHuDWMEE"},{"id":"2W_sONwxawI","t":"在馬來西亞，示威有用嗎！？","d":"2021-08-17","dur":633,"v":21066,"l":927,"c":110,"u":"https://www.youtube.com/watch?v=2W_sONwxawI"},{"id":"M_ByxCxfHz4","t":"不想解封出門的原因","d":"2021-08-09","dur":551,"v":19685,"l":776,"c":134,"u":"https://www.youtube.com/watch?v=M_ByxCxfHz4"},{"id":"yUyzzn4tHME","t":"台灣變二級警戒後，捷運和東區人潮變多？！","d":"2021-08-04","dur":598,"v":19662,"l":613,"c":37,"u":"https://www.youtube.com/watch?v=yUyzzn4tHME"},{"id":"WfJ1v6PyKAc","t":"無法賺錢，還應該追夢嗎？【夢想QA】","d":"2021-07-29","dur":751,"v":10987,"l":474,"c":31,"u":"https://www.youtube.com/watch?v=WfJ1v6PyKAc"},{"id":"EMsrj8jV6lg","t":"8年前，親自目睹台灣颱風的可怕！！（內有畫面）","d":"2021-07-26","dur":563,"v":20751,"l":836,"c":96,"u":"https://www.youtube.com/watch?v=EMsrj8jV6lg"},{"id":"My66cKxxT4M","t":"【放棄大學文憑】卻被網友公審。我想說...","d":"2021-07-22","dur":947,"v":27686,"l":1175,"c":320,"u":"https://www.youtube.com/watch?v=My66cKxxT4M"},{"id":"jIS4kDcDigg","t":"大學差6學分，卻放棄畢業！【揭發大學文憑的秘密】","d":"2021-07-19","dur":786,"v":34619,"l":1008,"c":291,"u":"https://www.youtube.com/watch?v=jIS4kDcDigg"},{"id":"5pdgymM5_kA","t":"【疫苗】變成政治籌碼","d":"2021-07-15","dur":814,"v":38101,"l":1202,"c":685,"u":"https://www.youtube.com/watch?v=5pdgymM5_kA"},{"id":"nroxnJbNpY0","t":"三級警戒兩個月後，西門町已經變成...","d":"2021-07-12","dur":782,"v":54528,"l":1207,"c":167,"u":"https://www.youtube.com/watch?v=nroxnJbNpY0"},{"id":"ZqH0GCqSgCw","t":"台灣第三警戒值得學習嗎？【🇲🇾FMCO 防疫 VS 🇹🇼第三警戒防疫】","d":"2021-07-08","dur":749,"v":91576,"l":3423,"c":1000,"u":"https://www.youtube.com/watch?v=ZqH0GCqSgCw"},{"id":"QXFkxoOvsr8","t":"台灣千萬別解封！！除非....","d":"2021-07-05","dur":627,"v":67404,"l":1665,"c":252,"u":"https://www.youtube.com/watch?v=QXFkxoOvsr8"},{"id":"gXgC3VRt6kQ","t":"大馬治安超級爛，人民竟然有問題？！","d":"2021-07-02","dur":562,"v":47067,"l":1684,"c":503,"u":"https://www.youtube.com/watch?v=gXgC3VRt6kQ"},{"id":"vS1W8ddCnU0","t":"寄口罩給驚喜，卻被爸爸罵...","d":"2021-06-28","dur":673,"v":129557,"l":2586,"c":217,"u":"https://www.youtube.com/watch?v=vS1W8ddCnU0"},{"id":"MJoyiQarEf4","t":"【10萬QA】夢想其實不重要...","d":"2021-06-14","dur":1086,"v":50532,"l":2026,"c":181,"u":"https://www.youtube.com/watch?v=MJoyiQarEf4"},{"id":"F9vfEcx6k08","t":"為了麥當勞BTS套餐，大排長龍！？防疫破口！？","d":"2021-06-10","dur":693,"v":46681,"l":1363,"c":198,"u":"https://www.youtube.com/watch?v=F9vfEcx6k08"},{"id":"2Jg8zHU7rOc","t":"台灣客家話一輩子的傷害","d":"2021-06-03","dur":842,"v":15703,"l":552,"c":171,"u":"https://www.youtube.com/watch?v=2Jg8zHU7rOc"},{"id":"0ESnuYmX2aY","t":"台灣擂茶是政府創造出來的？！【客家文化大PK】","d":"2021-05-31","dur":827,"v":37268,"l":1080,"c":419,"u":"https://www.youtube.com/watch?v=0ESnuYmX2aY"},{"id":"byxSqnNd2UI","t":"用9年時間，YouTube破10萬訂閱的故事。","d":"2021-05-24","dur":967,"v":56741,"l":3249,"c":440,"u":"https://www.youtube.com/watch?v=byxSqnNd2UI"},{"id":"oA6YS8rf8WY","t":"YBB詐騙後，不應該當網紅了。","d":"2021-05-18","dur":498,"v":129834,"l":5773,"c":923,"u":"https://www.youtube.com/watch?v=oA6YS8rf8WY"},{"id":"5opR1ndd_m8","t":"台灣疫情爆發！！恐慌是好的，但....","d":"2021-05-16","dur":451,"v":94752,"l":3315,"c":676,"u":"https://www.youtube.com/watch?v=5opR1ndd_m8"},{"id":"UQUbraeHK-4","t":"詢問「畢業祝福影片」超沒禮貌經驗分享！！（網紅們的心聲）","d":"2021-05-13","dur":601,"v":30633,"l":1087,"c":161,"u":"https://www.youtube.com/watch?v=UQUbraeHK-4"},{"id":"keaME4_WQjM","t":"在台灣被種族歧視經驗！！","d":"2021-05-06","dur":757,"v":92652,"l":3841,"c":441,"u":"https://www.youtube.com/watch?v=keaME4_WQjM"},{"id":"MiENhTk1Gtg","t":"法國人在馬來西亞嚇死的事！對大馬刻板印象？🇲🇾（2019年）  @Kusdream","d":"2021-05-03","dur":433,"v":68215,"l":1744,"c":132,"u":"https://www.youtube.com/watch?v=MiENhTk1Gtg"},{"id":"ZHIX8VNPC2Y","t":"大馬人逛台灣夜市，觀察🇲🇾🇹🇼兩國夜市文化差別 Ft 湳雅夜市 @soyaplan  @superawesome520 施語庭","d":"2021-04-30","dur":816,"v":63301,"l":1506,"c":184,"u":"https://www.youtube.com/watch?v=ZHIX8VNPC2Y"},{"id":"POIah2c6C8k","t":"針對Pasar malam事件做回應。","d":"2021-04-24","dur":609,"v":110053,"l":4934,"c":1700,"u":"https://www.youtube.com/watch?v=POIah2c6C8k"},{"id":"alzykH3_nsg","t":"🇹🇼台灣人對🇲🇾大馬網紅拍prank的看法。 Ft. @mmg0907-p4h  @superawesome520​","d":"2021-04-21","dur":758,"v":63366,"l":1730,"c":277,"u":"https://www.youtube.com/watch?v=alzykH3_nsg"},{"id":"ciXsTwswpHI","t":"台灣男生浪漫的秘密！馬來西亞BOY學起來！！ Ft @mmg0907-p4h","d":"2021-04-15","dur":708,"v":16631,"l":458,"c":39,"u":"https://www.youtube.com/watch?v=ciXsTwswpHI"},{"id":"iiDThr2vWRo","t":"🇫🇷法國人在馬來西亞🇲🇾一天吃10餐美食！ 【下】  @Kusdream","d":"2021-04-12","dur":759,"v":112927,"l":2675,"c":288,"u":"https://www.youtube.com/watch?v=iiDThr2vWRo"},{"id":"orhjO97BdM4","t":"台灣人詐騙賣減肥藥，騙到馬來西亞去！？（ 楊伊娜Nina醫生全程通話公開 ）","d":"2021-04-08","dur":897,"v":100149,"l":2153,"c":336,"u":"https://www.youtube.com/watch?v=orhjO97BdM4"},{"id":"wW3aS08xSjM","t":"🇫🇷法國人在馬來西亞🇲🇾一天吃10餐美食！ 【上】 @Kusdream","d":"2021-04-05","dur":480,"v":111155,"l":2764,"c":260,"u":"https://www.youtube.com/watch?v=wW3aS08xSjM"},{"id":"ofmsk3HqRjo","t":"媽媽Instagram每天發文PO限時是為了什麼？！","d":"2021-03-29","dur":601,"v":22822,"l":768,"c":95,"u":"https://www.youtube.com/watch?v=ofmsk3HqRjo"},{"id":"IAadte4y0a0","t":"直男了28年，會變成雙性戀？同性戀？ @superawesome520","d":"2021-03-22","dur":676,"v":107036,"l":1661,"c":147,"u":"https://www.youtube.com/watch?v=IAadte4y0a0"},{"id":"YZspkgfJjKU","t":"台馬港youtuber好朋友出遊，在螢幕面前真情流露！！ Feat @suqojo2004 @superawesome520 @soyaplan @shih6336 @DiDa324 @mmg0907-p4h","d":"2021-03-16","dur":763,"v":41049,"l":1119,"c":91,"u":"https://www.youtube.com/watch?v=YZspkgfJjKU"},{"id":"nj3GwzjGEIo","t":"台灣人覺得過年歌很土？！","d":"2021-02-06","dur":675,"v":196368,"l":3561,"c":849,"u":"https://www.youtube.com/watch?v=nj3GwzjGEIo"},{"id":"Ox8clpMqBLI","t":"困擾10多年的痘疤凹洞終於有救了，皮秒雷射修復全紀錄","d":"2021-01-22","dur":644,"v":320445,"l":2458,"c":257,"u":"https://www.youtube.com/watch?v=Ox8clpMqBLI"},{"id":"SEYAaV3jcZ8","t":"30天連續跑150KM，身體出現驚人變化！！","d":"2021-01-16","dur":634,"v":570312,"l":6162,"c":328,"u":"https://www.youtube.com/watch?v=SEYAaV3jcZ8"},{"id":"-P4dvXWHDLM","t":"減肥基本邏輯大公開 ，了解後吃的沒負擔","d":"2021-01-07","dur":339,"v":9904,"l":328,"c":78,"u":"https://www.youtube.com/watch?v=-P4dvXWHDLM"},{"id":"jb63GBSHP0s","t":"10天復胖4KG？！停止運動的後果【呼吸都會胖的一定要看】","d":"2021-01-05","dur":439,"v":30042,"l":640,"c":67,"u":"https://www.youtube.com/watch?v=jb63GBSHP0s"},{"id":"VxFPTdPAsrk","t":"2020扛不住了.....【承受不住別點進來】","d":"2020-12-30","dur":300,"v":10104,"l":464,"c":44,"u":"https://www.youtube.com/watch?v=VxFPTdPAsrk"},{"id":"xUJfIHv0goc","t":"100天瘦16KG，從胖子變猛男熱血全記錄","d":"2020-12-28","dur":1025,"v":176337,"l":4520,"c":314,"u":"https://www.youtube.com/watch?v=xUJfIHv0goc"},{"id":"ldFjZ1-bfAQ","t":"30天減16KG？！只喝一種減肥飲料，少許運動！？","d":"2020-12-22","dur":325,"v":46885,"l":1691,"c":150,"u":"https://www.youtube.com/watch?v=ldFjZ1-bfAQ"},{"id":"nR_a0T2XA6s","t":"YouTuber應該說政治嗎","d":"2020-12-20","dur":480,"v":34425,"l":1368,"c":230,"u":"https://www.youtube.com/watch?v=nR_a0T2XA6s"},{"id":"aNGk-6s-JZc","t":"台灣新聞太綜藝娛樂？ Feat @mmg0907-p4h  林建銘","d":"2020-12-13","dur":502,"v":16773,"l":535,"c":250,"u":"https://www.youtube.com/watch?v=aNGk-6s-JZc"},{"id":"-1OtNsZpGIM","t":"馬來西亞竟然沒天災！？台灣人羨慕！！！【馬來西亞VS台灣】！ Feat @mmg0907-p4h  林俊銘","d":"2020-12-10","dur":678,"v":21048,"l":602,"c":272,"u":"https://www.youtube.com/watch?v=-1OtNsZpGIM"},{"id":"oX6TL7vpFjg","t":"解嚴前的台灣？？馬來西亞10年後有機會改變嗎？（下集）","d":"2020-12-03","dur":480,"v":40934,"l":1331,"c":746,"u":"https://www.youtube.com/watch?v=oX6TL7vpFjg"},{"id":"csiFkeYLi38","t":"馬來西亞華人為什麼會那麼委屈？ 台灣言論自由太幸福（上集）","d":"2020-12-01","dur":551,"v":46394,"l":1837,"c":798,"u":"https://www.youtube.com/watch?v=csiFkeYLi38"},{"id":"Lh_fRQ0MAPI","t":"台灣人不知道的黃明志，言論自由是好是壞？！？【BABI 你是豬必須在馬來西亞上映】Feat @namewee 的歷史","d":"2020-11-24","dur":852,"v":263220,"l":9709,"c":2900,"u":"https://www.youtube.com/watch?v=Lh_fRQ0MAPI"},{"id":"czffJFDcqlM","t":"台灣政府隱瞞疫情真相，很多人其實死於肺炎！？【回應馬來西亞人 Replied Malaysian】","d":"2020-11-19","dur":634,"v":162195,"l":4054,"c":2000,"u":"https://www.youtube.com/watch?v=czffJFDcqlM"},{"id":"yofwzyB1eS0","t":"討厭跟台灣人慶祝生日的兩個理由 ，步驟太多！沒必要！😠","d":"2020-11-15","dur":582,"v":38123,"l":1062,"c":711,"u":"https://www.youtube.com/watch?v=yofwzyB1eS0"},{"id":"4u3uFt0IbXs","t":"馬來西亞人必看！COVID-19嚴重！台灣是怎麼克服","d":"2020-11-10","dur":542,"v":106759,"l":3162,"c":977,"u":"https://www.youtube.com/watch?v=4u3uFt0IbXs"},{"id":"QTDq_D17IeM","t":"在台灣每次被誤會！新加坡VS馬來西亞之間有很多私人恩怨！ Feat. @boonhuilumusic 【西西歪日更  DAY 062/ ♾】","d":"2020-10-02","dur":496,"v":91212,"l":2094,"c":344,"u":"https://www.youtube.com/watch?v=QTDq_D17IeM"},{"id":"8TySIgHzwCc","t":"GOPRO 9 值得買嗎？買前必須先看再三思！全程GOPRO 7，8，9 做對比！【西西歪日更  DAY 060/ ♾】","d":"2020-09-25","dur":565,"v":5680,"l":172,"c":19,"u":"https://www.youtube.com/watch?v=8TySIgHzwCc"},{"id":"lisn7s067pM","t":"愛國與叛國怎麼分？！在外發展的馬來西亞人民什麼看法 @soyaplan 【西西歪日更  DAY 056/ ♾】","d":"2020-09-17","dur":494,"v":49798,"l":1478,"c":359,"u":"https://www.youtube.com/watch?v=lisn7s067pM"},{"id":"DaM4rLSlnvM","t":"中秋烤肉場地推薦！台北只要一小時車@superawesome520 @mmg0907-p4h @soyaplan @LittleLove @suqojo2004 【西西歪日更  DAY 055/ ♾】","d":"2020-09-16","dur":886,"v":36763,"l":742,"c":83,"u":"https://www.youtube.com/watch?v=DaM4rLSlnvM"},{"id":"wdMUmpp-wa8","t":"出國多年，對馬來西亞還了解嗎？前首相貪污事件搬出來聊！！！Feat @soyaplan 【國慶日特別企劃】【西西歪日更  DAY 049/ ♾】","d":"2020-08-30","dur":953,"v":82752,"l":2080,"c":448,"u":"https://www.youtube.com/watch?v=wdMUmpp-wa8"},{"id":"DC8vbNOBMsI","t":"被網友嘲笑眉毛，果斷飄眉後，瞬間變天菜【西西歪日更  DAY 032/ ♾】","d":"2020-08-01","dur":375,"v":4206,"l":152,"c":16,"u":"https://www.youtube.com/watch?v=DC8vbNOBMsI"},{"id":"h4xTcXnRTV4","t":"真相大白！！原來每個男生都能變帥哥！Feat @好男友好難有 【西西歪日更  DAY 029/ ♾】","d":"2020-07-29","dur":562,"v":4506,"l":128,"c":10,"u":"https://www.youtube.com/watch?v=h4xTcXnRTV4"},{"id":"3yv8gsYHiAg","t":"香港GIRL想嫁給馬來西亞人！！！🇲🇾認識🇲🇾六年大PK！@DiDa324  @soyaplan 【西西歪日更  DAY 028/ ♾】","d":"2020-07-28","dur":542,"v":97285,"l":1764,"c":154,"u":"https://www.youtube.com/watch?v=3yv8gsYHiAg"},{"id":"KGiWbOHGbPA","t":"暑假爆多人，跑進深山躲人群【泰崗野溪溫泉露營】【西西歪日更  DAY 027/ ♾】","d":"2020-07-27","dur":831,"v":7844,"l":218,"c":29,"u":"https://www.youtube.com/watch?v=KGiWbOHGbPA"},{"id":"7YdLk9doYHQ","t":"三國合作MV拍攝，泰國人自拍自導自剪自演 @shih6336 @superawesome520  @soyaplan  @mmg0907-p4h 【西西歪日更  DAY 025/ ♾】","d":"2020-07-25","dur":339,"v":5793,"l":197,"c":20,"u":"https://www.youtube.com/watch?v=7YdLk9doYHQ"},{"id":"29KXSxevTgw","t":"【文化差異】馬來西亞打雷超厲害，可以打壞很多電器！【西西歪日更  DAY 024/ ♾】","d":"2020-07-24","dur":331,"v":9721,"l":259,"c":60,"u":"https://www.youtube.com/watch?v=29KXSxevTgw"},{"id":"JnHiMKJEahE","t":"【文化差異】台灣的服務太好了，馬來西亞人嚇死【西西歪日更  DAY 023/ ♾】","d":"2020-07-23","dur":394,"v":6745,"l":248,"c":45,"u":"https://www.youtube.com/watch?v=JnHiMKJEahE"},{"id":"2Mv7C3MqpyE","t":"【WEEK 3 目標】吃炸的，沒啥運動，斷食7天可以瘦多少？？【西西歪日更  DAY 022/ ♾】","d":"2020-07-22","dur":435,"v":6593,"l":174,"c":22,"u":"https://www.youtube.com/watch?v=2Mv7C3MqpyE"},{"id":"XcR4xrVigeQ","t":"Youtuber沒了剪接變超尷尬【網紅幕後】【西西歪日更  DAY 021/ ♾】","d":"2020-07-21","dur":285,"v":5094,"l":227,"c":19,"u":"https://www.youtube.com/watch?v=XcR4xrVigeQ"},{"id":"uXpyU_fUfww","t":"馬來西亞人帶大家去台灣秘密景點，台灣人竟然都沒去過！？Feat @shih6336  @DiDa324  @soyaplan  @superawesome520  @mmg0907-p4h  @彼德蓋瑞","d":"2020-01-12","dur":621,"v":37315,"l":827,"c":96,"u":"https://www.youtube.com/watch?v=uXpyU_fUfww"},{"id":"eKn6rm50Qys","t":"台灣人不能接受的可怕育嬰方法，差點報警！ Ft 超強系列 銘銘就mmg 狄達tiktok 手癢計畫Soya","d":"2020-01-10","dur":539,"v":107300,"l":2694,"c":1100,"u":"https://www.youtube.com/watch?v=eKn6rm50Qys"},{"id":"AGCrU0Aq1gE","t":"WTF！同性戀🇲🇾是一種罪？！","d":"2019-12-10","dur":422,"v":16879,"l":613,"c":78,"u":"https://www.youtube.com/watch?v=AGCrU0Aq1gE"},{"id":"v2Vlp922nkM","t":"客家人大對比！馬來西亞VS台灣客家人很不一樣！？？！","d":"2019-11-27","dur":336,"v":30043,"l":575,"c":320,"u":"https://www.youtube.com/watch?v=v2Vlp922nkM"},{"id":"lBfGydgkw0g","t":"台灣人三個弱點","d":"2019-11-20","dur":328,"v":5959,"l":211,"c":89,"u":"https://www.youtube.com/watch?v=lBfGydgkw0g"},{"id":"qNdmCkP0X5A","t":"馬來西亞人可以學習台灣的4個點，藝術應該被重視","d":"2019-11-13","dur":423,"v":11229,"l":379,"c":139,"u":"https://www.youtube.com/watch?v=qNdmCkP0X5A"},{"id":"RjgPZb9tJZ8","t":"隱瞞女友，和兩個女生去海島，還同床被抓！  Feat. Pulau Perhentian Kecil , Bubu Resort","d":"2019-11-02","dur":828,"v":35787,"l":584,"c":51,"u":"https://www.youtube.com/watch?v=RjgPZb9tJZ8"},{"id":"EXF73tUyd9k","t":"馬來西亞治安解決方法，我們都忽略了重點","d":"2019-10-29","dur":454,"v":11882,"l":384,"c":164,"u":"https://www.youtube.com/watch?v=EXF73tUyd9k"},{"id":"h8LYYop0mYk","t":"馬來西亞國旗在台灣竟然......！氣死我了！？ Ft. 湳雅夜市","d":"2019-09-19","dur":375,"v":21697,"l":544,"c":192,"u":"https://www.youtube.com/watch?v=h8LYYop0mYk"},{"id":"UjdLJDHRaUw","t":"要當YouTuber其實很簡單，只要跟著這一步，每個人都可以做 Feat.銘銘就【西靈雞湯】","d":"2019-08-05","dur":372,"v":6120,"l":223,"c":21,"u":"https://www.youtube.com/watch?v=UjdLJDHRaUw"},{"id":"Qack9hQQ3Wk","t":"台灣人對上大學的誤解？？高中大學必看 Feat. 銘銘就【西靈雞湯】","d":"2019-07-31","dur":421,"v":3820,"l":190,"c":25,"u":"https://www.youtube.com/watch?v=Qack9hQQ3Wk"},{"id":"JqMgJmRiLFU","t":"人類史上學習最快儀器，考多益再也不是問題 Feat 超強系列","d":"2019-07-24","dur":429,"v":2005,"l":108,"c":24,"u":"https://www.youtube.com/watch?v=JqMgJmRiLFU"},{"id":"QCswow-uF70","t":"台灣人真的很幸福，人生迷惘必看！！打工度假是你人生必去的事情【西靈雞湯】","d":"2019-07-12","dur":394,"v":89952,"l":2374,"c":532,"u":"https://www.youtube.com/watch?v=QCswow-uF70"},{"id":"0GFwTU5iB30","t":"30天減肥成功，每個人都做得到！！三招讓你得到腹肌【六塊腹肌速成班】","d":"2019-07-06","dur":431,"v":117107,"l":1371,"c":80,"u":"https://www.youtube.com/watch?v=0GFwTU5iB30"},{"id":"hLgRgHuuxyw","t":"算了，想不到吸睛標題，就當作跟家人的旅程吧！","d":"2019-06-08","dur":536,"v":36750,"l":821,"c":89,"u":"https://www.youtube.com/watch?v=hLgRgHuuxyw"},{"id":"aE10MXqUci0","t":"面對不會中文的外國人問路，台灣人會幫嗎？ Feat. Soya手癢計畫 狄達Tiktokyin 嚴政Wallace 超強系列 | 【呷奔皇帝大】","d":"2019-05-01","dur":420,"v":65667,"l":1231,"c":69,"u":"https://www.youtube.com/watch?v=aE10MXqUci0"},{"id":"8ULiK_mqx1g","t":"台灣國小中文大挑戰，馬來西亞人做到要哭了【呷崩皇帝大】 Ft 手癢計畫 Soya","d":"2019-03-27","dur":480,"v":102913,"l":1505,"c":287,"u":"https://www.youtube.com/watch?v=8ULiK_mqx1g"},{"id":"WmIWq6ZoNKY","t":"【健康髒話】台灣髒話的奧秘，X背原來是這個意思 ft.銘銘就","d":"2019-03-26","dur":387,"v":32579,"l":595,"c":124,"u":"https://www.youtube.com/watch?v=WmIWq6ZoNKY"},{"id":"dda1SM2A27w","t":"如何簡單交異性朋友，單靠聲音就讓對方對你有好感 Ft. 語音交友 Goodnight APP","d":"2019-01-31","dur":409,"v":27585,"l":324,"c":31,"u":"https://www.youtube.com/watch?v=dda1SM2A27w"},{"id":"ZQbaY9gaaA0","t":"台灣人的溫柔會騙人？？！「愛心筆」是騙局一場？【呷奔皇帝大】ft. Soya手癢計劃 CoffeeTea&Jane","d":"2019-01-09","dur":631,"v":103171,"l":1773,"c":210,"u":"https://www.youtube.com/watch?v=ZQbaY9gaaA0"},{"id":"kFmrZQmJMbc","t":"頭髮染粉紅一年後，學到的3件人生重大價值觀【西靈雞湯】","d":"2018-12-24","dur":456,"v":10625,"l":465,"c":75,"u":"https://www.youtube.com/watch?v=kFmrZQmJMbc"},{"id":"btG6J7IewzU","t":"🇹🇼台灣人當兵竟然...?!?! 把🇲🇾馬來西亞人嚇死 ｜Ft. CoffeeTea&Jane / 超強系列","d":"2018-12-05","dur":704,"v":39987,"l":734,"c":152,"u":"https://www.youtube.com/watch?v=btG6J7IewzU"},{"id":"BqgNoKH5plg","t":"來台灣前，我對同志感到反感，🇲🇾環境比較不支持同志","d":"2018-11-21","dur":443,"v":149230,"l":4716,"c":1000,"u":"https://www.youtube.com/watch?v=BqgNoKH5plg"},{"id":"gPQHTxnbucU","t":"馬來西亞VS台灣｜到台灣便宜到不行的5樣東西！來台灣必買回國 feat. CoffeeTea&Jane","d":"2018-10-08","dur":577,"v":136242,"l":1524,"c":449,"u":"https://www.youtube.com/watch?v=gPQHTxnbucU"},{"id":"bObTx7d_du0","t":"台灣人都接受裸體泡湯？！","d":"2018-09-27","dur":446,"v":25469,"l":274,"c":83,"u":"https://www.youtube.com/watch?v=bObTx7d_du0"},{"id":"GiOvrhC39H0","t":"馬來西亞 VS 台灣｜被歧視的工作不一樣？國立、私立學校差很多？Ft. CoffeeTea&Jane","d":"2018-08-20","dur":750,"v":189177,"l":2510,"c":917,"u":"https://www.youtube.com/watch?v=GiOvrhC39H0"},{"id":"JBCSNmm8YPI","t":"【夏天必備】隨身冷氣，容易流汗的人一定要有！","d":"2018-06-06","dur":235,"v":7539,"l":300,"c":82,"u":"https://www.youtube.com/watch?v=JBCSNmm8YPI"},{"id":"zkrq2aFTV1A","t":"【台灣VS馬來西亞 】這些你不知道的秘密，讓你更了解兩個國家","d":"2018-05-28","dur":325,"v":26280,"l":565,"c":203,"u":"https://www.youtube.com/watch?v=zkrq2aFTV1A"},{"id":"N0pDv8HcDMU","t":"🇲🇾馬來西亞人幾十年刻板印象，『政府部門做事很快很棒』希望未來會對外這樣說","d":"2018-05-23","dur":90,"v":10298,"l":587,"c":110,"u":"https://www.youtube.com/watch?v=N0pDv8HcDMU"},{"id":"lXEG7LttJ14","t":"我的看法：🇲🇾改革需要時間，三大種族需要有共同的敵人【西靈雞湯】","d":"2018-05-15","dur":250,"v":6688,"l":291,"c":60,"u":"https://www.youtube.com/watch?v=lXEG7LttJ14"},{"id":"DwOuSnl8ClA","t":"GE14三部曲之結束後：爸爸到底有投票嗎？？爸爸史上最調皮","d":"2018-05-11","dur":165,"v":13135,"l":415,"c":74,"u":"https://www.youtube.com/watch?v=DwOuSnl8ClA"},{"id":"hny5YRPY3oA","t":"GE14 結束 ＃新馬來西亞到來，如果爸爸是政府爸爸會怎麼樣？現在國陣變反對黨？","d":"2018-05-10","dur":324,"v":24580,"l":800,"c":241,"u":"https://www.youtube.com/watch?v=hny5YRPY3oA"},{"id":"DXi-Yfoshu4","t":"GE14 最後一天， Update之後方向｜大家請理性冷靜～！","d":"2018-05-09","dur":282,"v":6744,"l":266,"c":40,"u":"https://www.youtube.com/watch?v=DXi-Yfoshu4"},{"id":"QT04HYPFIJM","t":"＃GE14 🇲🇾800種投國陣BN的理由，大家再幫我補充一下還有什麼理由","d":"2018-05-08","dur":328,"v":65526,"l":1347,"c":690,"u":"https://www.youtube.com/watch?v=QT04HYPFIJM"},{"id":"DmNFjYxoBBs","t":"我回🇲🇾投票啦GE14！我的政治理念？我會投給BN？政府支持者請留言說服我們","d":"2018-05-07","dur":329,"v":32666,"l":499,"c":218,"u":"https://www.youtube.com/watch?v=DmNFjYxoBBs"},{"id":"fGdozqDgbKM","t":"【GE14重要事項】如何投票TIPS，手指別亂給沾墨水....請注意：有人竟然投票30年投錯","d":"2018-05-07","dur":311,"v":22262,"l":612,"c":169,"u":"https://www.youtube.com/watch?v=fGdozqDgbKM"},{"id":"qyvloPU2scs","t":"《靈異事件》衣櫃從台灣變回馬來西亞，為了趕回去🇲🇾投票，差點失去生命（成功回到馬來西亞）＃GE14","d":"2018-05-05","dur":680,"v":19836,"l":506,"c":129,"u":"https://www.youtube.com/watch?v=qyvloPU2scs"},{"id":"z_S6gmQh0qs","t":"勞動節為什麼學生不能放假？😭西西歪會回馬來西亞投票嗎？","d":"2018-05-01","dur":155,"v":6089,"l":232,"c":62,"u":"https://www.youtube.com/watch?v=z_S6gmQh0qs"},{"id":"d61E7N8ss_c","t":"一年130萬台幣獎學金？！台灣大學生趕快去報名【新南向人才培育計畫】","d":"2018-04-30","dur":393,"v":5040,"l":212,"c":53,"u":"https://www.youtube.com/watch?v=d61E7N8ss_c"},{"id":"57tlGDefqUI","t":"甜度冰塊在高中演講，台灣高中生好熱情❤️❤️激勵學生如何成為YouTuber","d":"2018-04-18","dur":367,"v":5533,"l":244,"c":43,"u":"https://www.youtube.com/watch?v=57tlGDefqUI"},{"id":"Guzi5A9Z_tI","t":"【🚺女生朋友必看】女生也可以主動告白啊！！！Ft. Zen 俊倩","d":"2018-04-12","dur":437,"v":6875,"l":228,"c":41,"u":"https://www.youtube.com/watch?v=Guzi5A9Z_tI"},{"id":"9LIwg6MTQMg","t":"台灣體會不到的一年四季都是夏天（時尚才是重點！）","d":"2018-04-10","dur":200,"v":11147,"l":388,"c":119,"u":"https://www.youtube.com/watch?v=9LIwg6MTQMg"},{"id":"Bb3dHtayRRg","t":"時薪只有37台幣?!兩國消費對比","d":"2018-04-09","dur":150,"v":18311,"l":447,"c":201,"u":"https://www.youtube.com/watch?v=Bb3dHtayRRg"},{"id":"a1rJKxMoTEA","t":"台灣交通工具真的很棒！外國人羨慕","d":"2018-04-08","dur":144,"v":10255,"l":336,"c":87,"u":"https://www.youtube.com/watch?v=a1rJKxMoTEA"},{"id":"b8y_yT_Q4LE","t":"馬來西亞有全世界最棒的宵夜景點！","d":"2018-04-07","dur":219,"v":15413,"l":404,"c":106,"u":"https://www.youtube.com/watch?v=b8y_yT_Q4LE"},{"id":"AHvuB-kRyVw","t":"台灣住宿環境太擁擠，但也有被羨慕的好處","d":"2018-04-05","dur":220,"v":34507,"l":715,"c":587,"u":"https://www.youtube.com/watch?v=AHvuB-kRyVw"},{"id":"GvfeAPcZOdQ","t":"生日應該這樣玩才對 ◣整人大作戰◥","d":"2018-03-26","dur":528,"v":11017,"l":325,"c":22,"u":"https://www.youtube.com/watch?v=GvfeAPcZOdQ"},{"id":"ArG3lSD02DU","t":"台灣人會嚇死的文化，在馬來西亞住一個月後嚇死台灣人🇲🇾","d":"2018-03-20","dur":582,"v":600365,"l":6464,"c":2200,"u":"https://www.youtube.com/watch?v=ArG3lSD02DU"},{"id":"7JSzz7CiejQ","t":"馬來西亞的優點🇲🇾，出國後才會珍惜啊！【西靈雞湯】","d":"2018-03-14","dur":317,"v":59691,"l":1185,"c":541,"u":"https://www.youtube.com/watch?v=7JSzz7CiejQ"},{"id":"v2M_ZlocT10","t":"台灣人的缺點...！","d":"2018-03-12","dur":474,"v":168273,"l":3896,"c":1300,"u":"https://www.youtube.com/watch?v=v2M_ZlocT10"},{"id":"3ELmFg36LCE","t":"回🇹🇼前，最後一天當媽寶...（每一個出國唸書的心聲）","d":"2018-03-07","dur":482,"v":51501,"l":963,"c":151,"u":"https://www.youtube.com/watch?v=3ELmFg36LCE"},{"id":"AHIqUINkEFs","t":"男友們必學！！如何成為更棒男友，擺脫很可愛的女生（有深度）","d":"2018-02-12","dur":303,"v":14078,"l":343,"c":99,"u":"https://www.youtube.com/watch?v=AHIqUINkEFs"},{"id":"EZ1ccWP-bNk","t":"一年沒回家，家人看到粉紅頭....竟然...😭😭😭","d":"2018-02-06","dur":362,"v":159005,"l":1705,"c":233,"u":"https://www.youtube.com/watch?v=EZ1ccWP-bNk"},{"id":"C0_akrGjDjE","t":"注意！亂染頭髮會出人命！！竟然有小孩看到粉紅頭髮說 ...","d":"2018-02-02","dur":302,"v":21482,"l":495,"c":69,"u":"https://www.youtube.com/watch?v=C0_akrGjDjE"},{"id":"VW1lcOm9vlg","t":"一秒馬來西亞、台灣🇹🇼口音轉變","d":"2018-01-31","dur":232,"v":58278,"l":1181,"c":157,"u":"https://www.youtube.com/watch?v=VW1lcOm9vlg"},{"id":"Jhe3nXH7g1Y","t":"新年願望為什麼又失敗啊！😡😡😡😡","d":"2018-01-01","dur":120,"v":1444,"l":104,"c":2,"u":"https://www.youtube.com/watch?v=Jhe3nXH7g1Y"},{"id":"Kk2vWRKHbLQ","t":"為什麼甜度冰塊3年了還沒成功？","d":"2017-12-29","dur":260,"v":6865,"l":224,"c":30,"u":"https://www.youtube.com/watch?v=Kk2vWRKHbLQ"},{"id":"-85SX5rvGnY","t":"暑假DAY28－兩個禮拜做了什麼事呢","d":"2017-07-22","dur":489,"v":1932,"l":111,"c":5,"u":"https://www.youtube.com/watch?v=-85SX5rvGnY"},{"id":"h43Q_mU_5so","t":"起床訣竅","d":"2017-07-10","dur":61,"v":1879,"l":105,"c":6,"u":"https://www.youtube.com/watch?v=h43Q_mU_5so"},{"id":"PaaIIuApytw","t":"暑假DAY15－我先停止, I'll BE BACK","d":"2017-07-09","dur":506,"v":5572,"l":164,"c":12,"u":"https://www.youtube.com/watch?v=PaaIIuApytw"},{"id":"m66S1wMKIQk","t":"暑假DAY14－別再給藉口了","d":"2017-07-08","dur":442,"v":1990,"l":109,"c":6,"u":"https://www.youtube.com/watch?v=m66S1wMKIQk"},{"id":"YMc-HZXG0jo","t":"暑假DAY13－咖啡和酒精","d":"2017-07-07","dur":300,"v":2105,"l":113,"c":3,"u":"https://www.youtube.com/watch?v=YMc-HZXG0jo"},{"id":"aTPmswB4w6U","t":"暑假DAY12－我的直屬啦！","d":"2017-07-06","dur":458,"v":3699,"l":127,"c":5,"u":"https://www.youtube.com/watch?v=aTPmswB4w6U"},{"id":"aEYKXvVwvEk","t":"暑假DAY11－你怎麼看染髮呢？","d":"2017-07-05","dur":475,"v":2174,"l":122,"c":3,"u":"https://www.youtube.com/watch?v=aEYKXvVwvEk"},{"id":"HH-22Wuo1pQ","t":"暑假DAY10－離別，必經之路","d":"2017-07-04","dur":584,"v":4851,"l":163,"c":13,"u":"https://www.youtube.com/watch?v=HH-22Wuo1pQ"},{"id":"CrCe6BYagsM","t":"暑假DAY9－如何成功跑步","d":"2017-07-03","dur":510,"v":1237,"l":110,"c":13,"u":"https://www.youtube.com/watch?v=CrCe6BYagsM"},{"id":"prD7lfoEuNM","t":"暑假DAY7－在台灣唸大學的外宿","d":"2017-07-01","dur":546,"v":7118,"l":186,"c":26,"u":"https://www.youtube.com/watch?v=prD7lfoEuNM"},{"id":"nQh6LF7dFgE","t":"暑假DAY6－台灣馬來西亞食物價格對比","d":"2017-06-30","dur":500,"v":14206,"l":224,"c":28,"u":"https://www.youtube.com/watch?v=nQh6LF7dFgE"},{"id":"zxIHy4yXgLs","t":"暑假DAY5－國外唸書，所有東西自己來","d":"2017-06-29","dur":368,"v":3651,"l":132,"c":11,"u":"https://www.youtube.com/watch?v=zxIHy4yXgLs"},{"id":"1gkZhPi6-As","t":"暑假DAY4－如何推銷三星蔥油餅","d":"2017-06-28","dur":434,"v":1861,"l":107,"c":2,"u":"https://www.youtube.com/watch?v=1gkZhPi6-As"},{"id":"8eggXlujATg","t":"暑假DAY3－台灣大學生搬家文化","d":"2017-06-27","dur":356,"v":15155,"l":214,"c":9,"u":"https://www.youtube.com/watch?v=8eggXlujATg"},{"id":"bAdoQsE_dMQ","t":"暑假DAY2－YouTube拍攝戲劇的一天","d":"2017-06-26","dur":399,"v":1972,"l":113,"c":7,"u":"https://www.youtube.com/watch?v=bAdoQsE_dMQ"},{"id":"IACqeFfGlC4","t":"暑假DAY1－開始VLOG拉！","d":"2017-06-25","dur":545,"v":3933,"l":149,"c":5,"u":"https://www.youtube.com/watch?v=IACqeFfGlC4"},{"id":"l7wVST4TYqg","t":"BACK TO MY OWN CHANNEL","d":"2017-06-24","dur":130,"v":1777,"l":106,"c":9,"u":"https://www.youtube.com/watch?v=l7wVST4TYqg"},{"id":"-k-bc8oLC1g","t":"那天，我又留著遺憾 BTS + Blooper","d":"2014-06-11","dur":363,"v":899,"l":85,"c":1,"u":"https://www.youtube.com/watch?v=-k-bc8oLC1g"},{"id":"iugpp6Bsxcg","t":"那天，我又留著遺憾 Fear of failure","d":"2014-06-10","dur":445,"v":3239,"l":156,"c":14,"u":"https://www.youtube.com/watch?v=iugpp6Bsxcg"},{"id":"mDtRajnQggY","t":"檳城 X 吉隆坡 差別 Penang VS KL","d":"2014-06-04","dur":461,"v":29026,"l":251,"c":28,"u":"https://www.youtube.com/watch?v=mDtRajnQggY"},{"id":"2FmHLdWsD9w","t":"女人的直覺 Female's Instinct","d":"2014-03-27","dur":193,"v":2200,"l":108,"c":3,"u":"https://www.youtube.com/watch?v=2FmHLdWsD9w"},{"id":"aosfa9IuYEs","t":"馬來西亞 X 台灣 文化對比 Malaysia VS Taiwan's Culture comparison","d":"2013-10-19","dur":288,"v":153720,"l":1049,"c":369,"u":"https://www.youtube.com/watch?v=aosfa9IuYEs"},{"id":"tzU23uzhR2w","t":"How much you love me","d":"2013-05-14","dur":250,"v":2180,"l":92,"c":1,"u":"https://www.youtube.com/watch?v=tzU23uzhR2w"},{"id":"5tDQxfK87NA","t":"Back to School (University Edition)","d":"2013-04-07","dur":175,"v":2509,"l":124,"c":6,"u":"https://www.youtube.com/watch?v=5tDQxfK87NA"},{"id":"E6riYWxPDSY","t":"Saya Ialah Seekor Burung (我是一只小小鸟 Malay Version)","d":"2013-03-22","dur":307,"v":3888,"l":129,"c":17,"u":"https://www.youtube.com/watch?v=E6riYWxPDSY"},{"id":"snupXRmaISA","t":"Question that have no answer","d":"2013-03-11","dur":192,"v":1988,"l":115,"c":8,"u":"https://www.youtube.com/watch?v=snupXRmaISA"},{"id":"vx_ZyLyCdrs","t":"Cny Dubstep MV","d":"2013-02-06","dur":353,"v":1867,"l":111,"c":31,"u":"https://www.youtube.com/watch?v=vx_ZyLyCdrs"},{"id":"9XuPACbhRTI","t":"Coffee","d":"2013-01-10","dur":275,"v":1376,"l":111,"c":6,"u":"https://www.youtube.com/watch?v=9XuPACbhRTI"},{"id":"5KKFqqIUrXg","t":"Throw it on the ground PARODY","d":"2012-12-17","dur":190,"v":6796,"l":123,"c":10,"u":"https://www.youtube.com/watch?v=5KKFqqIUrXg"},{"id":"bqCeVD1_H2o","t":"读心神探 Parody ( English version )","d":"2012-11-08","dur":180,"v":2674,"l":96,"c":8,"u":"https://www.youtube.com/watch?v=bqCeVD1_H2o"},{"id":"LzbInGqw7LI","t":"11.11 Make A Wish - [OFFICIAL TRAILER] (HD)","d":"2012-10-26","dur":137,"v":1537,"l":95,"c":15,"u":"https://www.youtube.com/watch?v=LzbInGqw7LI"},{"id":"ONe2OYD9tZY","t":"Shit Malaysian Basketballer say / Do","d":"2012-10-19","dur":336,"v":4348,"l":137,"c":9,"u":"https://www.youtube.com/watch?v=ONe2OYD9tZY"},{"id":"-BMEPtGnT_A","t":"Boy version - Show Love to Seatbelt","d":"2012-05-05","dur":217,"v":3485,"l":113,"c":14,"u":"https://www.youtube.com/watch?v=-BMEPtGnT_A"},{"id":"2XWYJJ3SrS0","t":"Girl version - Show Hunger to Seatbelt","d":"2012-05-05","dur":217,"v":2267,"l":104,"c":13,"u":"https://www.youtube.com/watch?v=2XWYJJ3SrS0"},{"id":"oP0PALBFYxs","t":"Harry Potter Parody","d":"2012-04-27","dur":324,"v":1639,"l":104,"c":10,"u":"https://www.youtube.com/watch?v=oP0PALBFYxs"},{"id":"jDYSg2DdbYk","t":"90's Malaysian kid - My generation","d":"2012-04-21","dur":358,"v":40239,"l":1143,"c":327,"u":"https://www.youtube.com/watch?v=jDYSg2DdbYk"},{"id":"D4TaWyPT30o","t":"20 seconds of bravery","d":"2012-03-15","dur":188,"v":5142,"l":153,"c":null,"u":"https://www.youtube.com/watch?v=D4TaWyPT30o"},{"id":"TWnT2p4-gWE","t":"Why Compare ?","d":"2012-03-15","dur":197,"v":11461,"l":166,"c":22,"u":"https://www.youtube.com/watch?v=TWnT2p4-gWE"},{"id":"gGAPwRxrJiM","t":"Introduce Malaysia National service PLKN NS","d":"2012-02-16","dur":1113,"v":15876,"l":89,"c":30,"u":"https://www.youtube.com/watch?v=gGAPwRxrJiM"},{"id":"n2xY8aYs7XE","t":"How to get a LIFE before Valentine","d":"2012-02-06","dur":275,"v":5856,"l":137,"c":20,"u":"https://www.youtube.com/watch?v=n2xY8aYs7XE"},{"id":"iVgksyRUX4k","t":"MapleStory Real life - Kerning PQ","d":"2012-01-13","dur":212,"v":82416,"l":801,"c":280,"u":"https://www.youtube.com/watch?v=iVgksyRUX4k"},{"id":"AlwGLdVsnBY","t":"🇲🇾中醫放血治療VLOG🔞🈲️，馬來西亞神醫推薦！【血腥畫面 | 膽小&孩童勿看】","d":null,"dur":704,"v":81000,"l":null,"c":null,"u":"https://www.youtube.com/watch?v=AlwGLdVsnBY"}];</script>
+<script>
+"use strict";
+/* ---------- 資料與衍生欄位 ---------- */
+var DATA = RAW.map(function(r){
+  var d = r.d ? new Date(r.d + "T00:00:00") : null;
+  var likes0 = r.l == null ? 0 : r.l, com0 = r.c == null ? 0 : r.c;
+  return {
+    id: r.id, title: r.t, date: r.d, dur: r.dur, views: r.v, likes: r.l, comments: r.c, url: r.u,
+    year: d ? d.getFullYear() : null,
+    ym: r.d ? r.d.slice(0,7) : null,
+    vpm: r.v / (r.dur/60),
+    eng: (likes0 + com0) / r.v,
+    likesRate: r.l == null ? null : r.l / r.v,
+    comRate: r.c == null ? null : r.c / r.v
+  };
+});
+var DUR_MIN_ALL = Math.min.apply(null, DATA.map(function(x){return x.dur;}));
+var DUR_MAX_ALL = Math.max.apply(null, DATA.map(function(x){return x.dur;}));
+var YEARS = [];
+DATA.forEach(function(x){ if(x.year!=null && YEARS.indexOf(x.year)<0) YEARS.push(x.year); });
+YEARS.sort(function(a,b){return a-b;});
+
+/* ---------- 工具 ---------- */
+function $(id){ return document.getElementById(id); }
+function fmt(n, dec){
+  if(n==null || isNaN(n)) return "—";
+  return n.toLocaleString("zh-TW",{minimumFractionDigits:dec||0, maximumFractionDigits:dec||0});
+}
+function fmtPct(x){ return x==null||isNaN(x) ? "—" : (x*100).toFixed(2)+"%"; }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function vals(rows, key){ var out=[]; for(var i=0;i<rows.length;i++){ var v=rows[i][key]; if(v!=null && !isNaN(v)) out.push(v); } return out; }
+function quantile(sorted, q){
+  if(!sorted.length) return null;
+  var pos=(sorted.length-1)*q, base=Math.floor(pos), rest=pos-base;
+  return sorted[base+1]!==undefined ? sorted[base]+rest*(sorted[base+1]-sorted[base]) : sorted[base];
+}
+function stats(arr){
+  if(!arr.length) return null;
+  var s=arr.slice().sort(function(a,b){return a-b;});
+  var mean=s.reduce(function(a,b){return a+b;},0)/s.length;
+  var varr=s.reduce(function(a,b){return a+(b-mean)*(b-mean);},0)/(s.length>1?s.length-1:1);
+  var q1=quantile(s,.25), med=quantile(s,.5), q3=quantile(s,.75);
+  return {n:s.length, mean:mean, std:Math.sqrt(varr), min:s[0], q1:q1, med:med, q3:q3, max:s[s.length-1], iqr:q3-q1,
+          sum:s.reduce(function(a,b){return a+b;},0)};
+}
+function pearson(xs, ys){
+  var n=xs.length; if(n<3) return null;
+  var mx=xs.reduce(function(a,b){return a+b;},0)/n, my=ys.reduce(function(a,b){return a+b;},0)/n;
+  var sxy=0,sxx=0,syy=0;
+  for(var i=0;i<n;i++){ var dx=xs[i]-mx, dy=ys[i]-my; sxy+=dx*dy; sxx+=dx*dx; syy+=dy*dy; }
+  return (sxx===0||syy===0) ? null : sxy/Math.sqrt(sxx*syy);
+}
+function niceTicks(min, max, count){
+  if(min===max){ max=min+1; }
+  var span=max-min, step0=span/count, mag=Math.pow(10, Math.floor(Math.log10(step0)));
+  var norm=step0/mag, step;
+  if(norm<1.5) step=mag; else if(norm<3.5) step=2*mag; else if(norm<7.5) step=5*mag; else step=10*mag;
+  var lo=Math.floor(min/step)*step, hi=Math.ceil(max/step)*step, ticks=[];
+  for(var v=lo; v<=hi+step*0.001; v+=step) ticks.push(v);
+  return {ticks:ticks, lo:lo, hi:hi};
+}
+function fmtAxis(v){
+  if(Math.abs(v)>=10000) return (v/10000).toLocaleString("zh-TW",{maximumFractionDigits:1})+"萬";
+  if(Math.abs(v)>=1000) return (v/1000)+"k";
+  if(v!==0 && Math.abs(v)<0.1) return v.toFixed(2);
+  return String(Math.round(v*100)/100);
+}
+var SVGNS="http://www.w3.org/2000/svg";
+function svgEl(tag, attrs, parent){
+  var el=document.createElementNS(SVGNS, tag);
+  for(var k in attrs) el.setAttribute(k, attrs[k]);
+  if(parent) parent.appendChild(el);
+  return el;
+}
+function makeSvg(w,h){ var s=document.createElementNS(SVGNS,"svg"); s.setAttribute("viewBox","0 0 "+w+" "+h); s.setAttribute("class","chart"); s.setAttribute("role","img"); return s; }
+
+/* ---------- 篩選 ---------- */
+var state = { rank:"vpm", distField:"views", sortKey:"date", sortDir:-1 };
+function getFilters(){
+  return {
+    yFrom: parseInt($("yrFrom").value,10), yTo: parseInt($("yrTo").value,10),
+    dMin: parseInt($("durMin").value,10), dMax: parseInt($("durMax").value,10),
+    minViews: Math.max(0, parseInt($("minViews").value||"0",10)||0),
+    kw: $("kw").value.trim().toLowerCase(),
+    topN: parseInt($("topN").value,10)
+  };
+}
+function applyFilter(f){
+  return DATA.filter(function(x){
+    if(x.year!=null && (x.year<f.yFrom || x.year>f.yTo)) return false;
+    if(x.dur<f.dMin || x.dur>f.dMax) return false;
+    if(x.views<f.minViews) return false;
+    if(f.kw && x.title.toLowerCase().indexOf(f.kw)<0) return false;
+    return true;
+  });
+}
+
+/* ---------- 表格渲染 ---------- */
+var FIELDS = [
+  {key:"dur", name:"時長 duration_sec（秒）", dec:0},
+  {key:"views", name:"觀看 views", dec:0},
+  {key:"likes", name:"讚 likes", dec:0},
+  {key:"comments", name:"留言 comments", dec:0},
+  {key:"vpm", name:"每分鐘觀看 views_per_min", dec:0},
+  {key:"eng", name:"互動率 engagement", dec:4}
+];
+function renderDesc(rows){
+  var html="<thead><tr><th>欄位</th><th>筆數</th><th>平均數</th><th>標準差</th><th>最小值</th><th>25%</th><th>中位數</th><th>75%</th><th>最大值</th></tr></thead><tbody>";
+  FIELDS.forEach(function(fd){
+    var st=stats(vals(rows, fd.key==="dur"?"dur":fd.key==="views"?"views":fd.key));
+    if(!st){ html+="<tr><td>"+fd.name+"</td><td colspan='8'>無資料</td></tr>"; return; }
+    function c(v){ return fd.key==="eng" ? fmt(v,4) : fmt(v); }
+    html+="<tr><td>"+fd.name+"</td><td>"+st.n+"</td><td>"+c(st.mean)+"</td><td>"+c(st.std)+"</td><td>"+c(st.min)+"</td><td>"+c(st.q1)+"</td><td>"+c(st.med)+"</td><td>"+c(st.q3)+"</td><td>"+c(st.max)+"</td></tr>";
+  });
+  html+="</tbody>";
+  $("descTable").innerHTML=html;
+  var sv=stats(vals(rows,"views")), sd=stats(vals(rows,"dur"));
+  if(sv && sd){
+    $("descInsight").innerHTML =
+      "<p>觀看數平均 <b>"+fmt(sv.mean)+"</b>、中位數 <b>"+fmt(sv.med)+"</b>，平均約為中位數的 <b>"+(sv.mean/sv.med).toFixed(2)+" 倍</b>，右偏明顯；最高一支達 <b>"+fmt(sv.max)+"</b> 次。</p>"+
+      "<p>時長平均 <b>"+fmt(sd.mean)+" 秒</b>、中位數 <b>"+fmt(sd.med)+" 秒</b>（約 "+(sd.med/60).toFixed(1)+" 分鐘），最長 "+fmt(sd.max)+" 秒、最短 "+fmt(sd.min)+" 秒。</p>";
+  }
+}
+function renderMiss(rows){
+  var cols=[["video_id","影片 ID"],["title","標題"],["date","發布日期 publish_date"],["dur","時長 duration_sec"],["views","觀看 views"],["likes","讚 likes"],["comments","留言 comments"],["url","連結 url"]];
+  var html="<thead><tr><th>欄位</th><th>缺失筆數</th><th>缺失比例</th></tr></thead><tbody>";
+  var total=0;
+  cols.forEach(function(c){
+    var miss=0;
+    rows.forEach(function(x){ var v = c[0]==="date"?x.date : c[0]==="dur"?x.dur : c[0]==="views"?x.views : c[0]==="likes"?x.likes : c[0]==="comments"?x.comments : 1; if(v==null) miss++; });
+    total+=miss;
+    html+="<tr><td>"+c[1]+"</td><td>"+miss+"</td><td>"+(rows.length? (miss/rows.length*100).toFixed(2):"0.00")+"%</td></tr>";
+  });
+  html+="</tbody>";
+  $("missTable").innerHTML=html;
+}
+function renderYearTable(rows){
+  var byY={};
+  rows.forEach(function(x){ if(x.year==null) return; (byY[x.year]=byY[x.year]||[]).push(x); });
+  var ys=Object.keys(byY).map(Number).sort(function(a,b){return a-b;});
+  var html="<thead><tr><th>年份</th><th>影片數</th><th>總觀看</th><th>觀看中位數</th><th>平均時長（秒）</th><th>總讚數</th><th>總留言數</th></tr></thead><tbody>";
+  ys.forEach(function(y){
+    var g=byY[y], sv=stats(vals(g,"views")), sd=stats(vals(g,"dur"));
+    var sl=stats(vals(g,"likes")), sc=stats(vals(g,"comments"));
+    html+="<tr><td>"+y+"</td><td>"+g.length+"</td><td>"+fmt(sv?sv.sum:0)+"</td><td>"+fmt(sv?sv.med:0)+"</td><td>"+fmt(sd?sd.mean:0)+"</td><td>"+fmt(sl?sl.sum:0)+"</td><td>"+fmt(sc?sc.sum:0)+"</td></tr>";
+  });
+  html+="</tbody>";
+  $("yearTable").innerHTML=html;
+  return byY;
+}
+function videoRow(x, rankKey, rankVal){
+  return "<tr><td><span class='rank-badge'></span></td>"+
+    "<td class='title'><a href='"+esc(x.url)+"' target='_blank' rel='noopener'>"+esc(x.title)+"</a></td>"+
+    "<td>"+(x.date||"—")+"</td><td>"+fmt(x.dur)+"</td><td>"+fmt(x.views)+"</td>"+
+    "<td>"+(x.likes==null?"—":fmt(x.likes))+"</td><td>"+(x.comments==null?"—":fmt(x.comments))+"</td>"+
+    "<td>"+fmt(x.vpm)+"</td><td>"+fmtPct(x.eng)+"</td></tr>";
+}
+function rankTableHtml(rows){
+  return "<thead><tr><th>#</th><th>標題</th><th>發布日期</th><th>時長（秒）</th><th>觀看</th><th>讚</th><th>留言</th><th>每分鐘觀看</th><th>互動率</th></tr></thead><tbody>"+
+    rows.map(function(x,i){
+      var cells = videoRow(x);
+      return cells.replace("<span class='rank-badge'></span>", "<span class='rank-badge'>"+(i+1)+"</span>");
+    }).join("")+"</tbody>";
+}
+function renderTopViews(rows, topN){
+  var top=rows.slice().sort(function(a,b){return b.views-a.views;}).slice(0, Math.min(10, topN));
+  $("topViewsTable").innerHTML=rankTableHtml(top);
+}
+function renderRank(rows, topN){
+  var key = state.rank==="vpm" ? "vpm" : state.rank==="eng" ? "eng" : "views";
+  var top=rows.slice().sort(function(a,b){return b[key]-a[key];}).slice(0, topN);
+  $("rankTable").innerHTML=rankTableHtml(top);
+}
+var DETAIL_COLS=[
+  {key:"title", name:"標題", left:true},
+  {key:"date", name:"發布日期"},
+  {key:"dur", name:"時長（秒）"},
+  {key:"views", name:"觀看"},
+  {key:"likes", name:"讚"},
+  {key:"comments", name:"留言"},
+  {key:"vpm", name:"每分鐘觀看"},
+  {key:"eng", name:"互動率"}
+];
+function renderDetail(rows){
+  var sorted=rows.slice().sort(function(a,b){
+    var ka=a[state.sortKey], kb=b[state.sortKey];
+    if(ka==null && kb==null) return 0;
+    if(ka==null) return 1;
+    if(kb==null) return -1;
+    var cmp = (typeof ka==="string") ? (ka<kb?-1:ka>kb?1:0) : ka-kb;
+    return cmp*state.sortDir;
+  });
+  var html="<thead><tr>"+DETAIL_COLS.map(function(c){
+    var arrow = state.sortKey===c.key ? (state.sortDir===1?" ▲":" ▼") : "";
+    return "<th data-sk='"+c.key+"' style='cursor:pointer;"+(c.left?"text-align:left;":"")+"'>"+c.name+arrow+"</th>";
+  }).join("")+"</tr></thead><tbody>";
+  html+=sorted.map(function(x){
+    return "<tr><td class='title'><a href='"+esc(x.url)+"' target='_blank' rel='noopener'>"+esc(x.title)+"</a></td>"+
+      "<td>"+(x.date||"—")+"</td><td>"+fmt(x.dur)+"</td><td>"+fmt(x.views)+"</td>"+
+      "<td>"+(x.likes==null?"—":fmt(x.likes))+"</td><td>"+(x.comments==null?"—":fmt(x.comments))+"</td>"+
+      "<td>"+fmt(x.vpm)+"</td><td>"+fmtPct(x.eng)+"</td></tr>";
+  }).join("")+"</tbody>";
+  $("detailTable").innerHTML=html;
+  var ths=$("detailTable").querySelectorAll("th[data-sk]");
+  for(var i=0;i<ths.length;i++){
+    ths[i].addEventListener("click", function(){
+      var k=this.getAttribute("data-sk");
+      if(state.sortKey===k) state.sortDir*=-1; else { state.sortKey=k; state.sortDir = (k==="title")?1:-1; }
+      refresh();
+    });
+  }
+}
+</script>
+<script>
+"use strict";
+/* ---------- 圖表 ---------- */
+function drawHist(rows, key){
+  var host=$("histChart"); host.innerHTML="";
+  var arr=vals(rows,key); if(arr.length<2){ host.innerHTML="<p class='note'>資料不足，無法繪製。</p>"; return; }
+  var W=860,H=300, ml=64,mr=14,mt=12,mb=40, iw=W-ml-mr, ih=H-mt-mb;
+  var mn=Math.min.apply(null,arr), mx=Math.max.apply(null,arr);
+  var nb=30, bw=(mx-mn)/nb || 1, bins=new Array(nb).fill(0);
+  arr.forEach(function(v){ var i=Math.min(nb-1, Math.floor((v-mn)/bw)); bins[i]++; });
+  var bmax=Math.max.apply(null,bins);
+  var svg=makeSvg(W,H); host.appendChild(svg);
+  var yt=niceTicks(0,bmax,4);
+  yt.ticks.forEach(function(t){
+    var y=mt+ih-(t/yt.hi)*ih;
+    svgEl("line",{x1:ml,y1:y,x2:ml+iw,y2:y,"class":"grid"},svg);
+    var tx=svgEl("text",{x:ml-6,y:y+3,"text-anchor":"end","class":"axis"},svg); tx.textContent=fmt(t);
+  });
+  bins.forEach(function(b,i){
+    var h=(b/yt.hi)*ih;
+    svgEl("rect",{x:ml+i*(iw/nb)+0.5, y:mt+ih-h, width:Math.max(1,iw/nb-1), height:h, "class":"bar"},svg);
+  });
+  var xt=niceTicks(mn,mx,6);
+  xt.ticks.forEach(function(t){
+    if(t<mn||t>mx) return;
+    var x=ml+((t-mn)/(mx-mn))*iw;
+    var tx=svgEl("text",{x:x,y:mt+ih+16,"text-anchor":"middle","class":"axis"},svg); tx.textContent=fmtAxis(t);
+  });
+  var cap=svgEl("text",{x:ml,y:H-4,"class":"axis"},svg);
+  cap.textContent="範圍 "+fmtAxis(mn)+" ～ "+fmtAxis(mx)+"，共 "+nb+" 組；右尾很長代表少數影片數值極高。";
+}
+function drawBox(rows, key){
+  var host=$("boxChart"); host.innerHTML="";
+  var arr=vals(rows,key); if(arr.length<4){ $("outlierNote").textContent=""; return; }
+  var st=stats(arr);
+  var lo=st.q1-1.5*st.iqr, hi=st.q3+1.5*st.iqr;
+  var outliers=arr.filter(function(v){return v<lo||v>hi;});
+  var wLo=Math.max(st.min, lo), wHi=Math.min(st.max, hi);
+  var W=860,H=110, ml=64,mr=14,mt=16,mb=34, iw=W-ml-mr;
+  var mn=st.min, mx=st.max, span=(mx-mn)||1;
+  function X(v){ return ml+((v-mn)/span)*iw; }
+  var svg=makeSvg(W,H); host.appendChild(svg);
+  var cy=mt+26;
+  svgEl("line",{x1:X(wLo),y1:cy,x2:X(wHi),y2:cy,stroke:"var(--blue)","stroke-width":1.5},svg);
+  svgEl("line",{x1:X(wLo),y1:cy-12,x2:X(wLo),y2:cy+12,stroke:"var(--blue)","stroke-width":1.5},svg);
+  svgEl("line",{x1:X(wHi),y1:cy-12,x2:X(wHi),y2:cy+12,stroke:"var(--blue)","stroke-width":1.5},svg);
+  svgEl("rect",{x:X(st.q1),y:cy-16,width:Math.max(2,X(st.q3)-X(st.q1)),height:32,"class":"box"},svg);
+  svgEl("line",{x1:X(st.med),y1:cy-16,x2:X(st.med),y2:cy+16,"class":"median"},svg);
+  outliers.slice(0,400).forEach(function(v){
+    svgEl("circle",{cx:X(v),cy:cy,r:3,"class":"outlier",opacity:.65},svg);
+  });
+  var xt=niceTicks(mn,mx,6);
+  xt.ticks.forEach(function(t){
+    if(t<mn||t>mx) return;
+    var tx=svgEl("text",{x:X(t),y:H-12,"text-anchor":"middle","class":"axis"},svg); tx.textContent=fmtAxis(t);
+  });
+  var lab=svgEl("text",{x:ml,y:12,"class":"axis"},svg);
+  lab.textContent="箱形圖：箱體為 Q1～Q3，中線為中位數，紅點為離群值";
+  var names={views:"觀看數",likes:"讚數",comments:"留言數",dur:"時長（秒）",vpm:"每分鐘觀看",eng:"互動率"};
+  $("outlierNote").textContent="「"+names[key]+"」以 IQR 法判定共有 "+outliers.length+" 筆離群值（高於 "+fmtAxis(hi)+" 或低於 "+fmtAxis(lo)+"），佔 "+(outliers.length/arr.length*100).toFixed(1)+"%；這些多半是爆款或特殊題材影片，分析時不應直接刪除。";
+}
+var CORR_FIELDS=[
+  {key:"dur",name:"時長"},{key:"views",name:"觀看"},{key:"likes",name:"讚"},{key:"comments",name:"留言"},
+  {key:"vpm",name:"每分鐘觀看"},{key:"eng",name:"互動率"},{key:"likesRate",name:"讚率"},{key:"comRate",name:"留言率"}
+];
+function renderCorr(rows){
+  var pairs={};
+  CORR_FIELDS.forEach(function(a){
+    CORR_FIELDS.forEach(function(b){
+      var xs=[],ys=[];
+      rows.forEach(function(x){ if(x[a.key]!=null && x[b.key]!=null){ xs.push(x[a.key]); ys.push(x[b.key]); } });
+      pairs[a.key+"|"+b.key]=pearson(xs,ys);
+    });
+  });
+  var html="<thead><tr><th></th>"+CORR_FIELDS.map(function(f){return "<th style='text-align:center'>"+f.name+"</th>";}).join("")+"</tr></thead><tbody>";
+  CORR_FIELDS.forEach(function(a){
+    html+="<tr><td>"+a.name+"</td>";
+    CORR_FIELDS.forEach(function(b){
+      var r=pairs[a.key+"|"+b.key];
+      if(r==null){ html+="<td>—</td>"; return; }
+      var alpha=Math.min(1, Math.abs(r))*0.75+0.08;
+      var bg = r>=0 ? "background:rgba(198,47,34,"+alpha.toFixed(2)+")" : "background:rgba(37,99,235,"+alpha.toFixed(2)+")";
+      var fg = Math.abs(r)>0.55 ? "color:#fff" : "";
+      html+="<td style='"+bg+";"+fg+"'>"+r.toFixed(2)+"</td>";
+    });
+    html+="</tr>";
+  });
+  html+="</tbody>";
+  $("corrTable").innerHTML=html;
+  function g(a,b){ var r=pairs[a+"|"+b]; return r==null?"—":r.toFixed(2); }
+  $("corrInsight").innerHTML =
+    "<p>時長與觀看相關約 <b>"+g("dur","views")+"</b>：片越長通常看越多，但遠非線性，題材與標題影響更大。</p>"+
+    "<p>觀看與讚高度相關（<b>"+g("views","likes")+"</b>），與留言相關約 <b>"+g("views","comments")+"</b>——留言更挑題材，爭議或共鳴型主題才容易引發討論。</p>"+
+    "<p>每分鐘觀看與觀看高度相關（<b>"+g("vpm","views")+"</b>，因其定義即由觀看推導），但與時長幾乎無線性關係（<b>"+g("vpm","dur")+"</b>）；互動率與觀看呈中度負相關（<b>"+g("eng","views")+"</b>）——爆款影片觸及廣，互動率反而被稀釋，小眾影片的觀眾黏著度不一定比較差。</p>";
+}
+function drawScatter(hostId, rows, xKey, yKey, xLab, yLab){
+  var host=$(hostId); host.innerHTML="";
+  var pts=rows.filter(function(x){return x[xKey]!=null && x[yKey]!=null;});
+  if(pts.length<3){ host.innerHTML="<p class='note'>資料不足。</p>"; return; }
+  var W=420,H=300, ml=58,mr=12,mt=10,mb=38, iw=W-ml-mr, ih=H-mt-mb;
+  var xs=pts.map(function(p){return p[xKey];}), ys=pts.map(function(p){return p[yKey];});
+  var xmn=Math.min.apply(null,xs), xmx=Math.max.apply(null,xs);
+  var ymn=0, ymx=Math.max.apply(null,ys);
+  var svg=makeSvg(W,H); host.appendChild(svg);
+  var yt=niceTicks(ymn,ymx,4), xt=niceTicks(xmn,xmx,4);
+  yt.ticks.forEach(function(t){
+    var y=mt+ih-((t-yt.lo)/(yt.hi-yt.lo))*ih;
+    svgEl("line",{x1:ml,y1:y,x2:ml+iw,y2:y,"class":"grid"},svg);
+    var tx=svgEl("text",{x:ml-5,y:y+3,"text-anchor":"end","class":"axis"},svg); tx.textContent=fmtAxis(t);
+  });
+  xt.ticks.forEach(function(t){
+    if(t<xmn||t>xmx) return;
+    var x=ml+((t-xmn)/((xmx-xmn)||1))*iw;
+    var tx=svgEl("text",{x:x,y:mt+ih+15,"text-anchor":"middle","class":"axis"},svg); tx.textContent=fmtAxis(t);
+  });
+  pts.forEach(function(p){
+    var cx=ml+((p[xKey]-xmn)/((xmx-xmn)||1))*iw;
+    var cy=mt+ih-((p[yKey]-yt.lo)/(yt.hi-yt.lo))*ih;
+    var c=svgEl("circle",{cx:cx,cy:cy,r:2.6,"class":"dot"},svg);
+    var tt=document.createElementNS(SVGNS,"title"); tt.textContent=p.title+"（"+xLab+" "+fmt(p[xKey])+"，"+yLab+" "+(yKey==="eng"?fmtPct(p[yKey]):fmt(p[yKey]))+"）"; c.appendChild(tt);
+  });
+  var xl=svgEl("text",{x:ml+iw/2,y:H-2,"text-anchor":"middle","class":"axis"},svg); xl.textContent=xLab;
+  var yl=svgEl("text",{x:12,y:mt+ih/2,"text-anchor":"middle","class":"axis",transform:"rotate(-90 12 "+(mt+ih/2)+")"},svg); yl.textContent=yLab;
+}
+function drawYearBar(byY){
+  var host=$("yearBar"); host.innerHTML="";
+  var ys=Object.keys(byY).map(Number).sort(function(a,b){return a-b;});
+  if(!ys.length){ host.innerHTML="<p class='note'>無資料。</p>"; return; }
+  var counts=ys.map(function(y){return byY[y].length;});
+  var cmax=Math.max.apply(null,counts);
+  var W=860,H=260, ml=44,mr=10,mt=10,mb=36, iw=W-ml-mr, ih=H-mt-mb;
+  var svg=makeSvg(W,H); host.appendChild(svg);
+  var yt=niceTicks(0,cmax,4);
+  yt.ticks.forEach(function(t){
+    var y=mt+ih-(t/yt.hi)*ih;
+    svgEl("line",{x1:ml,y1:y,x2:ml+iw,y2:y,"class":"grid"},svg);
+    var tx=svgEl("text",{x:ml-5,y:y+3,"text-anchor":"end","class":"axis"},svg); tx.textContent=fmt(t);
+  });
+  var bw=iw/ys.length;
+  ys.forEach(function(y,i){
+    var h=(byY[y].length/yt.hi)*ih;
+    svgEl("rect",{x:ml+i*bw+bw*0.18, y:mt+ih-h, width:bw*0.64, height:h, "class":"bar"},svg);
+    var tx=svgEl("text",{x:ml+i*bw+bw/2, y:mt+ih+15, "text-anchor":"middle","class":"axis"},svg); tx.textContent=y;
+    var vl=svgEl("text",{x:ml+i*bw+bw/2, y:mt+ih-h-4, "text-anchor":"middle","class":"axis"},svg); vl.textContent=byY[y].length;
+  });
+}
+function drawLines(hostId, seriesList){
+  var host=$(hostId); host.innerHTML="";
+  var allX={}, maxY=0;
+  seriesList.forEach(function(s){ s.points.forEach(function(p){ allX[p.x]=1; if(p.y>maxY) maxY=p.y; }); });
+  var xs=Object.keys(allX).sort();
+  if(xs.length<2 || maxY===0){ host.innerHTML="<p class='note'>資料不足。</p>"; return; }
+  var W=860,H=260, ml=64,mr=14,mt=10,mb=36, iw=W-ml-mr, ih=H-mt-mb;
+  var svg=makeSvg(W,H); host.appendChild(svg);
+  var yt=niceTicks(0,maxY,4);
+  yt.ticks.forEach(function(t){
+    var y=mt+ih-(t/yt.hi)*ih;
+    svgEl("line",{x1:ml,y1:y,x2:ml+iw,y2:y,"class":"grid"},svg);
+    var tx=svgEl("text",{x:ml-5,y:y+3,"text-anchor":"end","class":"axis"},svg); tx.textContent=fmtAxis(t);
+  });
+  function X(x){ return ml + (xs.indexOf(x)/(xs.length-1))*iw; }
+  var step=Math.max(1, Math.ceil(xs.length/12));
+  xs.forEach(function(x,i){
+    if(i%step!==0 && i!==xs.length-1) return;
+    var tx=svgEl("text",{x:X(x), y:mt+ih+15, "text-anchor":"middle","class":"axis"},svg);
+    tx.textContent = x.length>4 ? x.slice(2) : x;
+  });
+  seriesList.forEach(function(s,si){
+    var d="";
+    s.points.forEach(function(p,i){ d+=(i===0?"M":"L")+X(p.x).toFixed(1)+","+(mt+ih-(p.y/yt.hi)*ih).toFixed(1)+" "; });
+    svgEl("path",{d:d, "class": si===0?"line1":"line2"},svg);
+    s.points.forEach(function(p){
+      var c=svgEl("circle",{cx:X(p.x), cy:mt+ih-(p.y/yt.hi)*ih, r:2.4, fill: si===0?"var(--accent)":"var(--blue)"},svg);
+      var tt=document.createElementNS(SVGNS,"title"); tt.textContent=p.x+"："+fmt(p.y); c.appendChild(tt);
+    });
+  });
+}
+function renderTrends(rows, byY){
+  drawYearBar(byY);
+  var ys=Object.keys(byY).map(Number).sort(function(a,b){return a-b;});
+  var sViews={points: ys.map(function(y){ return {x:String(y), y: stats(vals(byY[y],"views")).sum}; })};
+  var sLikes={points: ys.map(function(y){ var st=stats(vals(byY[y],"likes")); return {x:String(y), y: st?st.sum:0}; })};
+  drawLines("yearLine",[sViews,sLikes]);
+  var byM={};
+  rows.forEach(function(x){ if(!x.ym) return; (byM[x.ym]=byM[x.ym]||[]).push(x); });
+  var ms=Object.keys(byM).sort();
+  var sM={points: ms.map(function(m){ return {x:m, y: stats(vals(byM[m],"views")).sum}; })};
+  drawLines("monthLine",[sM]);
+}
+
+/* ---------- CSV 下載 ---------- */
+function toCSV(rows){
+  var head="video_id,title,publish_date,duration_sec,views,likes,comments,views_per_min,engagement,url";
+  function q(s){ s=String(s==null?"":s); return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
+  var lines=rows.map(function(x){
+    return [x.id, q(x.title), x.date||"", x.dur, x.views, x.likes==null?"":x.likes, x.comments==null?"":x.comments,
+            x.vpm.toFixed(2), x.eng.toFixed(6), x.url].join(",");
+  });
+  return head+"\n"+lines.join("\n")+"\n";
+}
+function download(name, text){
+  var blob=new Blob(["\ufeff"+text],{type:"text/csv;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+
+/* ---------- 主刷新 ---------- */
+var currentRows=DATA;
+function refresh(){
+  var f=getFilters();
+  var rows=applyFilter(f);
+  currentRows=rows;
+  $("fCount").textContent=fmt(rows.length);
+  var sv=stats(vals(rows,"views")), sd=stats(vals(rows,"dur")), se=stats(vals(rows,"eng"));
+  $("kCount").textContent=fmt(rows.length);
+  $("kViews").textContent=sv?fmt(sv.sum):"—";
+  $("kMedViews").textContent=sv?fmt(sv.med):"—";
+  $("kMedDur").textContent=sd?fmt(sd.med):"—";
+  $("kMedEng").textContent=se?fmtPct(se.med):"—";
+  renderDesc(rows);
+  renderMiss(rows);
+  var byY=renderYearTable(rows);
+  drawHist(rows, state.distField);
+  drawBox(rows, state.distField);
+  renderTopViews(rows, f.topN);
+  renderCorr(rows);
+  drawScatter("scatter1", rows, "dur", "views", "時長（秒）", "觀看");
+  drawScatter("scatter2", rows, "vpm", "eng", "每分鐘觀看", "互動率");
+  renderTrends(rows, byY);
+  renderRank(rows, f.topN);
+  renderDetail(rows);
+}
+
+/* ---------- 初始化 ---------- */
+(function init(){
+  var yf=$("yrFrom"), yt=$("yrTo");
+  YEARS.forEach(function(y){
+    var o1=document.createElement("option"); o1.value=y; o1.textContent=y; yf.appendChild(o1);
+    var o2=document.createElement("option"); o2.value=y; o2.textContent=y; yt.appendChild(o2);
+  });
+  yf.value=YEARS[0]; yt.value=YEARS[YEARS.length-1];
+  var dMin=$("durMin"), dMax=$("durMax");
+  dMin.min=DUR_MIN_ALL; dMin.max=DUR_MAX_ALL; dMin.value=DUR_MIN_ALL;
+  dMax.min=DUR_MIN_ALL; dMax.max=DUR_MAX_ALL; dMax.value=DUR_MAX_ALL;
+  function syncDur(){
+    if(+dMin.value>+dMax.value){ var t=dMin.value; dMin.value=dMax.value; dMax.value=t; }
+    $("durMinOut").textContent="≥ "+fmt(+dMin.value)+" 秒";
+    $("durMaxOut").textContent="≤ "+fmt(+dMax.value)+" 秒";
+  }
+  syncDur();
+  ["yrFrom","yrTo","minViews","topN"].forEach(function(id){ $(id).addEventListener("change", refresh); });
+  $("kw").addEventListener("input", refresh);
+  dMin.addEventListener("input", function(){ syncDur(); refresh(); });
+  dMax.addEventListener("input", function(){ syncDur(); refresh(); });
+  $("resetBtn").addEventListener("click", function(){
+    yf.value=YEARS[0]; yt.value=YEARS[YEARS.length-1];
+    dMin.value=DUR_MIN_ALL; dMax.value=DUR_MAX_ALL; syncDur();
+    $("minViews").value=0; $("kw").value=""; $("topN").value="20";
+    refresh();
+  });
+  $("distField").addEventListener("change", function(){ state.distField=this.value; refresh(); });
+  var segBtns=document.querySelectorAll(".seg button[data-rank]");
+  for(var i=0;i<segBtns.length;i++){
+    segBtns[i].addEventListener("click", function(){
+      state.rank=this.getAttribute("data-rank");
+      for(var j=0;j<segBtns.length;j++) segBtns[j].classList.toggle("on", segBtns[j]===this);
+      refresh();
+    });
+  }
+  $("dlFiltered").addEventListener("click", function(){ download("ccwhyao_filtered.csv", toCSV(currentRows)); });
+  $("dlAll").addEventListener("click", function(){ download("ccwhyao_videos.csv", toCSV(DATA)); });
+  refresh();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
